@@ -675,7 +675,8 @@ export const STYLES = `
 .bookmark-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 
 .bookmark-list button {
-  width: 100%;
+  width: auto;
+  min-width: 0;
   text-align: left;
   font: inherit;
   font-size: 12px;
@@ -716,11 +717,19 @@ export const STYLES = `
 
 .btn[hidden] { display: none; }
 
-.bookmark-row { display: flex; gap: 6px; }
+.bookmark-row { display: flex; gap: 6px; align-items: stretch; }
 
-.bookmark-row > button:first-child { flex: 1; }
+.bookmark-row > button:first-child { flex: 1 1 auto; min-width: 0; }
 
-.bookmark-remove { flex: 0 0 auto; padding: 8px 11px; }
+.bookmark-remove {
+  flex: 0 0 34px;
+  width: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  line-height: 1;
+}
 
 .sr-only {
   position: absolute;

@@ -179,6 +179,11 @@ await testAsync('component: bookmark toggles and removal', async () => {
   shadow.querySelector('[data-action="bookmarks"]').click();
   await waitFor(() => !shadow.querySelector('[data-modal="bookmarks"]').hidden, 'bookmarks modal');
   equal(shadow.querySelectorAll('[data-bookmark]').length, 1, 'one stored bookmark');
+  const row = shadow.querySelector('.bookmark-row');
+  const entryRect = row.querySelector('[data-bookmark]').getBoundingClientRect();
+  const removeRect = row.querySelector('[data-remove-bookmark]').getBoundingClientRect();
+  assert(removeRect.width > 20 && removeRect.width < 48, `remove width ${removeRect.width}`);
+  assert(entryRect.width > removeRect.width * 2, 'entry is wider than the remove button');
   shadow.querySelector('[data-remove-bookmark="0"]').click();
   await waitFor(() => shadow.querySelectorAll('[data-bookmark]').length === 0, 'single bookmark removed');
   shadow.querySelector('[data-action="modal-close"]').click();

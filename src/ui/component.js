@@ -900,7 +900,7 @@ export class BabylonianLibraryElement extends HTMLElement {
       remove.type = 'button';
       remove.className = 'bookmark-remove';
       remove.dataset.removeBookmark = String(index);
-      remove.textContent = 'x';
+      remove.textContent = '\u00d7';
       remove.setAttribute('aria-label', `Remove bookmark ${entry.label}, page ${entry.page}`);
       item.append(button, remove);
       container.appendChild(item);
