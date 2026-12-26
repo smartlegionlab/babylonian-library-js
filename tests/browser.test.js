@@ -292,6 +292,17 @@ await testAsync('component: addresses a phrase and opens it', async () => {
   await waitFor(() => shadow.querySelector('.reader').hidden === true, 'phrase reader closed');
 });
 
+await testAsync('component: about exposes repository, site and version', async () => {
+  shadow.querySelector('[data-action="about"]').click();
+  await waitFor(() => !shadow.querySelector('[data-modal="about"]').hidden, 'about links modal');
+  const links = Array.from(shadow.querySelectorAll('[data-modal="about"] a'));
+  assert(links.some((link) => link.href.includes('github.com/smartlegionlab/babylonian-library-js')), 'repository link');
+  assert(links.some((link) => link.href.includes('smartlegionlab.github.io')), 'site link');
+  equal(shadow.querySelector('[data-field="about-version"]').textContent, '1.0.0', 'version label');
+  shadow.querySelector('[data-action="modal-close"]').click();
+  await waitFor(() => shadow.querySelector('[data-modal="about"]').hidden, 'about closed');
+});
+
 await testAsync('layout: room, spines and hud have size', async () => {
   library.goTo({ q: 0, r: 0, z: 0 }, 1);
   await sleep(750);

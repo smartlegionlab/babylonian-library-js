@@ -21,7 +21,7 @@ No framework, no build step, no package manager, no external fonts, no images, n
 
 ## Demo
 
-- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/babylonian-library-js/)
+- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/babylonian-library-js/) - live after the first GitHub Pages deployment
 - Author site: [smartlegionlab.github.io](https://smartlegionlab.github.io)
 - Source and releases: [github.com/smartlegionlab/babylonian-library-js](https://github.com/smartlegionlab/babylonian-library-js)
 
@@ -288,14 +288,14 @@ Expected output:
 
 ```
 core: 24/24 passed, 0 failed
-browser: 22/22 passed, 0 failed
+browser: 23/23 passed, 0 failed
 ```
 
 The script starts a local server on port 8765, runs both pages in headless Chrome and fails when a suite reports a failing test. `PORT` and `BROWSER` can be overridden.
 
 The core suite covers hashing, symbol distribution, alphabet size, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
 
-The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf clicks, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, seed changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
+The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf clicks, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
 
 Both suites print a machine-readable summary into the page, which is what the script reads from the headless DOM.
 
