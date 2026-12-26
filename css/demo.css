@@ -116,7 +116,7 @@ body {
 .site-foot a { color: var(--demo-accent); text-decoration: none; }
 .site-foot a:hover { text-decoration: underline; }
 
-#version { color: #8a7659; }
+#version { color: inherit; }
 
 @media (max-width: 720px) {
   body { gap: 16px; padding-bottom: 18px; }

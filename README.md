@@ -3,7 +3,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/smartlegionlab/babylonian-library-js?style=social)](https://github.com/smartlegionlab/babylonian-library-js/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/smartlegionlab/babylonian-library-js?style=social)](https://github.com/smartlegionlab/babylonian-library-js/network/members)
 [![GitHub top language](https://img.shields.io/github/languages/top/smartlegionlab/babylonian-library-js)](https://github.com/smartlegionlab/babylonian-library-js)
-[![GitHub license](https://img.shields.io/github/license/smartlegionlab/babylonian-library-js)](https://github.com/smartlegionlab/babylonian-library-js/blob/master/LICENSE)
+[![GitHub license](https://img.shields.io/github/license/smartlegionlab/babylonian-library-js)](https://github.com/smartlegionlab/babylonian-library-js)
 
 [![Pure JavaScript](https://img.shields.io/badge/pure%20JavaScript-ES%20modules-f7df1e)](https://developer.mozilla.org/docs/Web/JavaScript)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-00c853)
@@ -21,7 +21,7 @@ No framework, no build step, no package manager, no external fonts, no images, n
 
 ## Demo
 
-- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/babylonian-library-js/) - live after the first GitHub Pages deployment
+- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/projects/babylonian-library-js.html) - live after the first GitHub Pages deployment
 - Author site: [smartlegionlab.github.io](https://smartlegionlab.github.io)
 - Source and releases: [github.com/smartlegionlab/babylonian-library-js](https://github.com/smartlegionlab/babylonian-library-js)
 
@@ -335,7 +335,7 @@ The sibling projects in this account implement neural networks from scratch. Thi
 - GitHub: [@smartlegionlab](https://github.com/smartlegionlab)
 - Site: [smartlegionlab.github.io](https://smartlegionlab.github.io)
 - Repository: [babylonian-library-js](https://github.com/smartlegionlab/babylonian-library-js)
-- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/babylonian-library-js/)
+- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/projects/babylonian-library-js.html)
 
 ---
 
