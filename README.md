@@ -11,7 +11,7 @@
 ![Custom element](https://img.shields.io/badge/element-babylonian--library-b388ff)
 ![Books](https://img.shields.io/badge/books%20per%20room-640-e0a84e)
 ![Texts](https://img.shields.io/badge/texts-25%5E1312000-ff7043)
-[![Version](https://img.shields.io/badge/version-1.0.0-e0a84e)](https://github.com/smartlegionlab/babylonian-library-js)
+[![Version](https://img.shields.io/badge/version-1.1.0-e0a84e)](https://github.com/smartlegionlab/babylonian-library-js)
 
 A working, infinite **Library of Babel** after Jorge Luis Borges, written in plain JavaScript, CSS and HTML. It ships as one custom element that can be dropped into any page, and every room, shelf, book and page is generated from its coordinates alone.
 

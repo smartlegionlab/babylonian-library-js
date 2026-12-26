@@ -30,7 +30,7 @@ import { renderRoom, setWallVisibility } from './room-view.js';
 import { Atmosphere, createGrainDataUrl } from './effects.js';
 import { drawMinimap } from './minimap.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const DEFAULT_TAG = 'babylonian-library';
 const SCENE_WIDTH = 1000;
 const SCENE_HEIGHT = 640;
