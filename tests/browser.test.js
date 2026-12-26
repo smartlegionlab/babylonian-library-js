@@ -26,6 +26,24 @@ function clickNode(node) {
   node.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
 }
 
+function sceneRegion(element, predicate) {
+  const projection = element._projection;
+  if (!projection) return null;
+  const region = projection.regions.find(predicate);
+  if (!region || !region.points.length) return null;
+  const localX = region.points.reduce((sum, point) => sum + point.x, 0) / region.points.length;
+  const localY = region.points.reduce((sum, point) => sum + point.y, 0) / region.points.length;
+  const stage = element.shadowRoot.querySelector('.stage').getBoundingClientRect();
+  return { region, localX, localY, x: stage.left + localX, y: stage.top + localY };
+}
+
+function clickScene(element, point) {
+  const hit = element.shadowRoot.querySelector('[data-field="hit-layer"]');
+  hit.dispatchEvent(new MouseEvent('click', {
+    bubbles: true, composed: true, clientX: point.x, clientY: point.y,
+  }));
+}
+
 function mount(attributes = {}) {
   const element = document.createElement('babylonian-library');
   element.setAttribute('seed', attributes.seed || 'browser-tests');
@@ -125,60 +143,151 @@ await testAsync('component: touch pad turns, walks and pulls books', async () =>
   await waitFor(() => shadow.querySelector('.reader').hidden === true, 'pad reader closed');
 });
 
-await testAsync('component: clicking a side doorway walks through it', async () => {
-  library.goTo({ q: 1, r: 0, z: 0 }, 1);
-  await sleep(750);
-  equal(shadow.querySelectorAll('.wall[data-action="walk"]').length, 2, 'two clickable door walls');
-  shadow.querySelector('.wall[data-wall="0"]').click();
-  await waitFor(() => library.getState().room.q === 2, 'walked through the side door');
+await testAsync('component: clicking a corridor opening walks through it', async () => {
+  library.goTo({ q: 1, r: 0, z: 0 }, 0);
+  await sleep(900);
+  const door = sceneRegion(library, (region) => region.type === 'door');
+  assert(door, 'corridor opening is projected');
+  clickScene(library, door);
+  await waitFor(() => library.getState().room.q === 2, 'walked through the corridor opening');
   await sleep(450);
   equal(shadow.querySelector('.reader').hidden, true, 'no reader from a door');
 });
 
-await testAsync('component: clicking a shelf opens its nearest book', async () => {
+await testAsync('component: clicking a shelf opens the shelf picker', async () => {
   library.goTo({ q: 2, r: 0, z: 0 }, 1);
-  await sleep(750);
-  shadow.querySelector('.shelf').click();
-  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'shelf book open');
-  assert(shadow.querySelector('[data-field="book-title"]').textContent.startsWith('Book W'), 'shelf pick title');
-  keys(library, 'Escape');
-  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'shelf reader closed');
-  shadow.querySelector('.wall.is-books .wall-plaster').click();
-  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'wall book open');
-  assert(shadow.querySelector('[data-field="book-title"]').textContent.startsWith('Book W'), 'wall pick title');
-  keys(library, 'Escape');
-  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'wall reader closed');
+  await sleep(900);
+  const shelf = sceneRegion(library, (region) => region.type === 'shelf' && region.wall === 1 && region.shelf === 2);
+  assert(shelf, 'shelf region projected');
+  clickScene(library, shelf);
+  await waitFor(() => !shadow.querySelector('[data-modal="shelves"]').hidden, 'shelves modal from a shelf');
+  assert(shadow.querySelector('[data-shelf-level="2"]').classList.contains('is-active'), 'clicked shelf is active');
+  shadow.querySelector('[data-modal="shelves"] [data-action="modal-close"]').click();
+  await waitFor(() => shadow.querySelector('[data-modal="shelves"]').hidden, 'shelves modal closed');
+
+  library._executeIntent({ type: 'wall', kind: 'books', wall: 1 });
+  await waitFor(() => !shadow.querySelector('[data-modal="shelves"]').hidden, 'shelves modal from a wall');
+  shadow.querySelector('[data-modal="shelves"] [data-action="modal-close"]').click();
+  await waitFor(() => shadow.querySelector('[data-modal="shelves"]').hidden, 'wall shelves modal closed');
 });
 
-await testAsync('component: hit testing opens books on front and side walls', async () => {
-  await sleep(400);
+await testAsync('component: hit layer opens the exact front and side books', async () => {
   library.goTo({ q: 0, r: 0, z: 0 }, 1);
   await sleep(1000);
-  const front = shadow.querySelector('.book[data-wall="1"]');
-  const frontRect = front.getBoundingClientRect();
-  const frontX = frontRect.left + frontRect.width / 2;
-  const frontY = frontRect.top + frontRect.height / 2;
-  const frontTarget = shadow.elementFromPoint(frontX, frontY);
-  assert(frontTarget && frontTarget.closest('.book'), `front spine is hit-testable: ${frontTarget ? frontTarget.className : 'null'} at ${Math.round(frontX)},${Math.round(frontY)} rect ${Math.round(frontRect.left)},${Math.round(frontRect.top)},${Math.round(frontRect.width)},${Math.round(frontRect.height)} facing ${library.getState().facing}`);
-  frontTarget.dispatchEvent(new MouseEvent('click', {
-    bubbles: true, composed: true, clientX: frontX, clientY: frontY,
-  }));
+  const front = sceneRegion(library, (region) => region.type === 'book'
+    && region.wall === 1 && region.shelf === 0 && region.index === 0);
+  assert(front, 'front book projected');
+  clickScene(library, front);
   await waitFor(() => shadow.querySelector('.reader').hidden === false, 'front hit opens reader');
+  equal(shadow.querySelector('[data-field="book-title"]').textContent, 'Book W2 S1 B1', 'front hit exact book');
   keys(library, 'Escape');
   await waitFor(() => shadow.querySelector('.reader').hidden === true, 'front hit reader closed');
-  library.goTo({ q: 0, r: 0, z: 0 }, 0);
-  await sleep(1000);
-  const shell = shadow.querySelector('.shell').getBoundingClientRect();
-  const sideX = shell.left + 30;
-  const sideY = shell.top + shell.height / 2;
-  const sideTarget = shadow.elementFromPoint(sideX, sideY);
-  assert(sideTarget, 'side target exists');
-  sideTarget.dispatchEvent(new MouseEvent('click', {
-    bubbles: true, composed: true, clientX: sideX, clientY: sideY,
-  }));
+
+  const side = sceneRegion(library, (region) => region.type === 'book' && region.wall === 2
+    && region.points.every((point) => point.x > 3 && point.y > 3));
+  assert(side, 'side book projected');
+  clickScene(library, side);
   await waitFor(() => shadow.querySelector('.reader').hidden === false, 'side hit opens reader');
+  deepEqual(library.getState().book.address, {
+    wall: side.region.wall,
+    shelf: side.region.shelf,
+    index: side.region.index,
+  }, 'side hit exact book');
+  equal(library.getState().facing, side.region.wall, 'side hit faces its wall');
   keys(library, 'Escape');
   await waitFor(() => shadow.querySelector('.reader').hidden === true, 'side hit reader closed');
+});
+
+await testAsync('projection: every visible book keeps a finite exact region', async () => {
+  const { RoomProjection } = await import('../src/ui/projection.js');
+  const room = library._room;
+  for (let facing = 0; facing < 6; facing += 1) {
+    const projection = new RoomProjection({ width: 735, height: 459, zoom: 0.735, perspectiveY: 342.1 });
+    projection.update(room, facing);
+    assert(projection.regions.length > 0, `facing ${facing} regions`);
+    for (const wall of projection.walls) {
+      for (const point of wall.polygon) {
+        assert(Number.isFinite(point.x) && Number.isFinite(point.y), `finite wall ${facing}`);
+        assert(point.x >= -0.01 && point.x <= 735.01 && point.y >= -0.01 && point.y <= 459.01, 'wall clipped to the stage');
+      }
+    }
+    const books = projection.regions.filter((region) => region.type === 'book'
+      && region.bounds.maxX - region.bounds.minX >= 5
+      && region.bounds.maxY - region.bounds.minY >= 5);
+    assert(books.length > 0, `facing ${facing} visible books`);
+    const frontWall = projection.walls.find((wall) => wall.index === facing);
+    for (const book of books) {
+      const x = book.points.reduce((sum, point) => sum + point.x, 0) / book.points.length;
+      const y = book.points.reduce((sum, point) => sum + point.y, 0) / book.points.length;
+      const hit = projection.intentAt(x, y);
+      assert(hit && hit.type === 'book', `facing ${facing} book ${book.label} has a book region`);
+      if (frontWall && frontWall.kind === 'books' && book.wall === facing) {
+        assert(hit.wall === book.wall && hit.shelf === book.shelf && hit.index === book.index,
+          `facing ${facing} front book ${book.label}`);
+      }
+    }
+  }
+});
+
+await testAsync('projection: a seed change rebuilds the book layouts', async () => {
+  await sleep(300);
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(900);
+  library.setAttribute('seed', 'browser-tests-seed');
+  await waitFor(() => library.getState().seed === 'browser-tests-seed', 'new seed active');
+  await sleep(120);
+  const projection = library._projection;
+  const book = projection.regions.find((region) => region.type === 'book'
+    && region.wall === 1 && region.shelf === 0 && region.index === 0);
+  assert(book, 'seed book region');
+  const x = book.points.reduce((sum, point) => sum + point.x, 0) / book.points.length;
+  const y = book.points.reduce((sum, point) => sum + point.y, 0) / book.points.length;
+  const hit = projection.intentAt(x, y);
+  assert(hit && hit.label === book.label, 'seed book hit follows the new layout');
+  const stage = shadow.querySelector('.stage').getBoundingClientRect();
+  shadow.querySelector('[data-field="hit-layer"]').dispatchEvent(new MouseEvent('click', {
+    bubbles: true, composed: true, clientX: stage.left + x, clientY: stage.top + y,
+  }));
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'seed book opens');
+  deepEqual(library.getState().book.address, { wall: 1, shelf: 0, index: 0 }, 'seed book exact');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'seed reader closed');
+  library.setAttribute('seed', 'browser-tests');
+  await waitFor(() => library.getState().seed === 'browser-tests', 'test seed restored');
+  await sleep(100);
+});
+
+await testAsync('performance: room build and projection stay in budget', async () => {
+  const { buildRoom } = await import('../src/ui/room-view.js');
+  const projection = library._projection;
+  const buildStart = performance.now();
+  for (let index = 0; index < 5; index += 1) buildRoom(library._room);
+  const buildPer = (performance.now() - buildStart) / 5;
+  assert(buildPer < 50, `room build ${buildPer.toFixed(2)}ms`);
+  const projectionStart = performance.now();
+  for (let index = 0; index < 20; index += 1) projection.update(library._room, library._facing);
+  const projectionPer = (performance.now() - projectionStart) / 20;
+  assert(projectionPer < 20, `projection update ${projectionPer.toFixed(2)}ms`);
+  const hitStart = performance.now();
+  for (let index = 0; index < 2000; index += 1) {
+    projection.intentAt((index * 37) % projection.width, (index * 53) % projection.height);
+  }
+  const hitPer = (performance.now() - hitStart) / 2000;
+  assert(hitPer < 1, `intent lookup ${hitPer.toFixed(4)}ms`);
+});
+
+await testAsync('component: a click during a turn is queued', async () => {
+  await sleep(300);
+  const before = library.getState().facing;
+  library._turn(1);
+  const intent = { type: 'shelf', wall: 1, shelf: 0 };
+  library._dispatchIntent(intent);
+  assert(library._pendingIntent, 'intent queued while turning');
+  await waitFor(() => !library._busy, 'turn finished');
+  assert(library.getState().facing !== before, 'turned');
+  await waitFor(() => !shadow.querySelector('[data-modal="shelves"]').hidden, 'queued shelf opened');
+  shadow.querySelector('[data-modal="shelves"] [data-action="modal-close"]').click();
+  await waitFor(() => shadow.querySelector('[data-modal="shelves"]').hidden, 'queued modal closed');
 });
 
 await testAsync('component: clicking a spine opens the reader', async () => {

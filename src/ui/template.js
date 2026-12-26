@@ -12,6 +12,7 @@ export const TEMPLATE = `
     <div class="grain"></div>
     <canvas class="fx"></canvas>
     <div class="step-shade"></div>
+    <div class="hit-layer" data-field="hit-layer"></div>
   </div>
 
   <div class="flat" data-field="flat">

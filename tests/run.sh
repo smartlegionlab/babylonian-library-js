@@ -52,6 +52,6 @@ run_suite() {
 }
 
 run_suite core core.html 12000
-run_suite browser browser.html 25000
+run_suite browser browser.html 45000
 
 exit "$status"

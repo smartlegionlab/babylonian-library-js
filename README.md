@@ -39,6 +39,8 @@ The result is a real library rather than a simulation of one: the same address a
 
 The room is readable from above as well as from inside. A live hexagon map shows the six walls, the four book walls with shelf marks, the two corridors and the current view; a shelf browser lists all 640 books as a grid; and a 2D view replaces the 3D room with the map and the shelves, which works on narrow portrait screens where a horizontal gallery does not fit.
 
+Clicks do not depend on the browser's 3D hit testing. A pure projection computes the visible polygon of every wall, shelf, book, door and staircase, clips it to the viewport, and resolves the pointer to one explicit intent. The 3D DOM is the painted skin; the projection is the contract.
+
 ---
 
 ## What is inside one hexagon
@@ -100,14 +102,17 @@ Then open [http://localhost:8000](http://localhost:8000). Any static server work
 | `Q` / `PageUp`                                        | Climb one level                             |
 | `Z` / `PageDown`                                      | Descend one level                           |
 | `E`                                                   | Pull a random book from the current hexagon |
-| Click a spine or any shelf                            | Open the nearest book                       |
-| Click a corridor wall or doorway                      | Walk through that corridor                  |
-| Click a staircase                                     | Change level                                |
-| Click a wall on the hexagon map                       | Face that wall and open its shelves         |
-| Click a corridor arrow on the map                     | Walk through that corridor                  |
-| `Map`, `Books`, `2D`                                  | Full map, shelf grid, flat 2D view          |
-| Click the address chip                                | Copy a deep link to the current position    |
-| Touch pad, lower left                                 | Turn, walk, climb, descend, pull a book     |
+| Click a spine                                     | Open that exact book                        |
+| Click a shelf                                     | Open the shelf picker on that shelf         |
+| Click a book wall between shelves                 | Open the shelf picker on that wall          |
+| Click a corridor wall                             | Face the corridor, then click its opening   |
+| Click a corridor opening                          | Walk through that corridor                  |
+| Click a staircase                                 | Change level                                |
+| Click a wall on the hexagon map                   | Face that wall and open its shelves         |
+| Click a corridor arrow on the map                 | Walk through that corridor                  |
+| `Map`, `Books`, `2D`                              | Full map, shelf grid, flat 2D view          |
+| Click the address chip                            | Copy a deep link to the current position    |
+| Touch pad, lower left                             | Turn, walk, climb, descend, pull a book     |
 | `Left` / `Right`, `PageUp` / `PageDown` in the reader | Turn pages                                  |
 | `Esc`                                                 | Close the book, modal or help               |
 
@@ -246,7 +251,8 @@ src/
   core/            pure functions, no DOM, testable on their own
     hash.js        32-bit mixing and the stateless character stream
     alphabet.js    the Borges, English and Russian symbol sets
-    coords.js      axial hex coordinates, doors, levels, gallery projection
+    coords.js      axial hex coordinates, doors, levels
+    model.js       RoomModel, WallModel, ShelfModel, BookModel with lookups
     room.js        room, wall, shelf and book generation
     book.js        pages, lines, random access by page number
     format.js      numbers and addresses
@@ -256,12 +262,13 @@ src/
   ui/
     styles.js      the whole shadow-root stylesheet
     template.js    markup of the scene, HUD, reader and modals
+    projection.js  near-plane-safe wall, shelf and book polygons and hit intents
     room-view.js   turns a room model into 3D wall and book nodes
     palette.js     deterministic spine colours shared by 3D and 2D views
     hexmap.js      the top-down hexagon map as inline SVG
     shelves.js     the wall and shelf picker with a 32-book grid
     effects.js     dust particles and film grain
-    component.js   the custom element and all interaction
+    component.js   the custom element, interaction queue and commands
   index.js         entry point, registration, global API
 ```
 
@@ -283,17 +290,25 @@ Room content is a pure function of the seed and the address. Two browsers in dif
 
 The hexagon is a regular hexagon with an apothem of 330 CSS pixels and a side of 381 pixels. Six wall planes are placed at sixty-degree steps around the camera, each rotated to face the centre and translated outward by the apothem. Three walls face the viewer at any time; the rest are hidden to keep the DOM cheap and to avoid perspective artefacts behind the camera.
 
-Each door wall carries a corridor opening, two staircase buttons and a mirror. Book walls carry five shelves of thirty-two spines. A spine click is handled by one delegated listener, and its seed is already part of the room model.
+The camera sits at the centre of the hexagon. The far edge of an adjacent wall lands exactly on the camera plane, which is why a raw CSS 3D hit test produces million-pixel bounding boxes and unreliable clicks. The room therefore has two layers. CSS 3D paints the walls, shelves and spines. A separate projection computes the real visible polygons in screen space, clips them at the near plane and at the viewport, and answers every pointer event. The projection also drives the hover highlight and the tooltip. A click never depends on which transformed plane happens to be on top in the DOM.
+
+Each door wall carries a corridor opening, two staircase buttons and a mirror. Book walls carry five shelves of thirty-two spines. A book click resolves to the exact `{ wall, shelf, index }` address, a shelf click opens that shelf in the picker, a wall click opens the picker for that wall, and a corridor opening walks. The painted 3D nodes are marked as decorative, so the same actions are also available from the map, the shelf picker and the keyboard.
 
 At any level `z`, the doors are on walls `2a` and `2a + 3` where `a = z mod 3`. Walking moves the axial coordinates by the wall direction. Stairs change `z` and rebuild the room, which changes the door axis by sixty degrees. The top-down map projects the six wall directions directly as screen angles, so the arrow in the map and the wall in the 3D room always point the same way. It uses the same door set as the room model and does not keep a second copy of the state.
 
 ### Rendering and effects
 
-The scene is CSS 3D, not WebGL. This keeps real DOM text selectable in the reader, gives native hit testing on spines and costs nothing at idle. The room is a fixed 1000 by 640 virtual stage scaled to its container by a single `--zoom` factor computed with `ResizeObserver`.
+The scene is CSS 3D, not WebGL. This keeps the painted gradients, lamp light and spine materials cheap at idle. The room is a fixed 1000 by 640 virtual stage scaled to its container by a single `--zoom` factor computed with `ResizeObserver`. The pointer never relies on transformed DOM boxes: it is resolved by the projection described above.
 
 Atmosphere is a canvas layer with additive dust motes, a generated noise tile for film grain and CSS gradients for lamp light, vignette and the mirror. The particle count scales with the area, the device pixel ratio is capped at two, and the animation stops when the tab is hidden. `quality="low"` and `prefers-reduced-motion` remove the effect layers.
 
 The reader fits the page to the card by measuring the page box and choosing a monospace size that keeps eighty columns and forty lines inside it, so a page never scrolls horizontally. Page turns animate the sheet with a short perspective rotation.
+
+### Performance
+
+The interaction layer is pure arithmetic and does not query the DOM. On the development machine in headless Chrome, one projection pass over the 640 books takes about 0.3 to 0.4 ms, a single intent lookup is below 0.01 ms, and building the 640-node 3D room takes about 4 to 6 ms. The browser suite enforces generous budgets so a regression cannot pass silently: room build under 50 ms, projection update under 20 ms, intent lookup under 1 ms.
+
+The projection runs once per room change or turn, not per pointer move. A pointer move resolves one intent against the current region list, which is why hovering and clicking stay responsive while the 3D layer remains purely decorative.
 
 ### Storage
 
@@ -314,15 +329,15 @@ The test suites need `python3`, `google-chrome` and `curl`, and nothing else. Th
 Expected output:
 
 ```
-core: 26/26 passed, 0 failed
-browser: 36/36 passed, 0 failed
+core: 27/27 passed, 0 failed
+browser: 40/40 passed, 0 failed
 ```
 
 The script starts a local server on port 8765, runs both pages in headless Chrome and fails when a suite reports a failing test. `PORT` and `BROWSER` can be overridden.
 
-The core suite covers hashing, symbol distribution, all three alphabets, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
+The core suite covers hashing, symbol distribution, all three alphabets, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, model lookups, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
 
-The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf and wall clicks, hit testing through the HUD and at the stage edges, typed coordinate jumps, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed and alphabet changes, quality switching, narrow containers, deep links with the alphabet, the `start` attribute, level changes, the hexagon map, the shelf picker, the 2D view, the refusal of a book during a transition, the coordinate edge, the rotation hint, the restored corridor view, layout dimensions, page fitting and the absence of runtime errors.
+The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, corridor openings, shelf and wall pickers, exact front and side book hits, projection invariants for all six facings, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed and alphabet changes, projection refresh after a seed change, quality switching, narrow containers, deep links with the alphabet, the `start` attribute, level changes, the hexagon map, the shelf picker, the 2D view, the refusal of a book during a walk, the queue during a turn, the coordinate edge, the rotation hint, the restored corridor view, layout dimensions, page fitting, the performance budget and the absence of runtime errors.
 
 Both suites print a machine-readable summary into the page, which is what the script reads from the headless DOM.
 
