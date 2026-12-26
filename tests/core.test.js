@@ -3,11 +3,15 @@ import {
   DIRECTIONS,
   BOOKS_PER_ROOM,
   BOOKS_PER_SHELF,
+  BookModel,
   PAGES_PER_BOOK,
+  RoomModel,
   SHELF_COUNT,
+  ShelfModel,
   SYMBOLS,
   SYMBOL_COUNT,
   WALL_COUNT,
+  WallModel,
   axisDirection,
   axisOf,
   characterAt,
@@ -196,6 +200,25 @@ test('room: borges layout invariants', () => {
   }
   equal(total, BOOKS_PER_ROOM, 'books per room');
   equal(room.key, roomKey(ORIGIN), 'room key');
+});
+
+test('room: model classes expose exact addresses', () => {
+  const room = LIBRARY.room(ORIGIN);
+  assert(room instanceof RoomModel, 'room model');
+  assert(room.walls.every((wall) => wall instanceof WallModel), 'wall models');
+  const wall = room.wall(1);
+  assert(wall instanceof WallModel, 'wall lookup');
+  assert(wall.shelf(0) instanceof ShelfModel, 'shelf lookup');
+  const book = wall.shelf(0).book(0);
+  assert(book instanceof BookModel, 'book model');
+  deepEqual(book.address, { wall: 1, shelf: 0, index: 0 }, 'book address');
+  equal(book.label, 'W2 S1 B1', 'book label');
+  equal(room.book({ wall: 1, shelf: 0, index: 0 }), book, 'room book lookup');
+  equal(room.book({ wall: 6, shelf: 0, index: 0 }), null, 'bad wall');
+  equal(room.book({ wall: 0, shelf: 0, index: 0 }), null, 'door is not a book wall');
+  equal(room.book({ wall: 1, shelf: 5, index: 0 }), null, 'bad shelf');
+  equal(room.book({ wall: 1, shelf: 0, index: 32 }), null, 'bad index');
+  equal(room.book(null), null, 'null address');
 });
 
 test('room: book visuals are deterministic and in range', () => {
