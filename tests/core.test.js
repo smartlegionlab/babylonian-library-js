@@ -300,6 +300,24 @@ test('address: every phrase gets a deterministic home', () => {
   equal(textAddress(null), null, 'null rejected');
 });
 
+test('library: english and russian alphabets', () => {
+  const english = createLibrary({ seed: 'alphabets', alphabet: 'en' });
+  equal(english.summary().symbols, 36, 'english symbol count');
+  equal(english.summary().texts, '36^1,312,000', 'english formula');
+  const englishBook = booksWall(english.room(ORIGIN)).shelves[0].books[0];
+  const englishText = english.page(englishBook.seed, 1);
+  equal(englishText.length, 3200, 'english page length');
+  for (const symbol of englishText) assert(english.symbols.includes(symbol), 'english symbol');
+  const russian = createLibrary({ seed: 'alphabets', alphabet: 'ru' });
+  equal(russian.summary().symbols, 43, 'russian symbol count');
+  const russianBook = booksWall(russian.room(ORIGIN)).shelves[0].books[0];
+  const russianText = russian.page(russianBook.seed, 1);
+  equal(russianText.length, 3200, 'russian page length');
+  assert(/[а-яё]/i.test(russianText), 'cyrillic letters');
+  for (const symbol of russianText) assert(russian.symbols.includes(symbol), 'russian symbol');
+  equal(createLibrary({ alphabet: 'unknown' }).alphabet, 'borges', 'fallback alphabet');
+});
+
 test('library: separate seeds give separate books', () => {
   const other = createLibrary({ seed: 'other-site' });
   notEqual(other.seed, LIBRARY.seed, 'library seeds');

@@ -1,6 +1,6 @@
 import '../src/index.js';
 import { testAsync, assert, equal, deepEqual, report } from './harness.js';
-import { textAddress } from '../src/core/index.js';
+import { ALPHABETS, textAddress } from '../src/core/index.js';
 
 const errors = [];
 window.addEventListener('error', (event) => errors.push(event.message));
@@ -255,6 +255,27 @@ await testAsync('component: seed changes every book', async () => {
   await sleep(60);
 });
 
+await testAsync('component: alphabet modes change book symbols', async () => {
+  library.setAttribute('alphabet', 'ru');
+  await waitFor(() => library.getState().alphabet === 'ru', 'russian alphabet active');
+  await waitFor(() => shadow.querySelectorAll('.book').length === 640, 'russian room rendered');
+  shadow.querySelector('.book[data-wall="1"]').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'russian reader open');
+  const text = shadow.querySelector('[data-field="page-text"]').textContent.split('\n').join('');
+  assert(/[а-яё]/i.test(text), 'cyrillic page text');
+  for (const symbol of text) assert(ALPHABETS.ru.includes(symbol), `russian symbol ${symbol}`);
+  shadow.querySelector('[data-action="about"]').click();
+  await waitFor(() => !shadow.querySelector('[data-modal="about"]').hidden, 'about in russian mode');
+  equal(shadow.querySelector('[data-field="about-symbols"]').textContent, '43', 'russian symbol count in about');
+  equal(shadow.querySelector('[data-field="about-alphabet"]').textContent, 'Russian', 'russian alphabet label');
+  shadow.querySelector('[data-action="modal-close"]').click();
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'russian reader closed');
+  library.setAttribute('alphabet', 'borges');
+  await waitFor(() => library.getState().alphabet === 'borges', 'borges alphabet restored');
+  await sleep(100);
+});
+
 await testAsync('component: low quality hides the grain', async () => {
   const grain = shadow.querySelector('.grain');
   equal(getComputedStyle(grain).display, 'none', 'grain hidden');
@@ -331,6 +352,22 @@ await testAsync('component: addresses a phrase and opens it', async () => {
   equal(state.book.page, expected.page, 'phrase page');
   keys(library, 'Escape');
   await waitFor(() => shadow.querySelector('.reader').hidden === true, 'phrase reader closed');
+});
+
+await testAsync('component: goes to typed coordinates in one step', async () => {
+  await sleep(400);
+  shadow.querySelector('[data-action="goto"]').click();
+  await waitFor(() => !shadow.querySelector('[data-modal="goto"]').hidden, 'goto modal');
+  const input = shadow.querySelector('[data-field="goto-input"]');
+  input.value = '5, -3, 2';
+  shadow.querySelector('[data-action="goto-apply"]').click();
+  await waitFor(() => {
+    const state = library.getState();
+    return state.room.q === 5 && state.room.r === -3 && state.room.z === 2;
+  }, 'typed coordinates reached');
+  equal(shadow.querySelector('[data-field="address"]').textContent, '5.-3.2', 'goto address');
+  equal(library.getState().facing, 5, 'goto faces a book wall');
+  await sleep(500);
 });
 
 await testAsync('component: about exposes repository, site and version', async () => {

@@ -53,6 +53,12 @@ export const STYLES = `
 
 .stage { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
 
+.viewport {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+
 .scene {
   position: absolute;
   left: 50%;
@@ -415,8 +421,6 @@ export const STYLES = `
   border-radius: 13px;
   padding: 8px 14px;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .chip-label {
@@ -454,8 +458,6 @@ export const STYLES = `
   padding: 9px 13px;
   border-radius: 10px;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
   user-select: none;
@@ -482,8 +484,6 @@ export const STYLES = `
   font-size: 11px;
   line-height: 1.7;
   color: var(--bbl-muted);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   max-width: 62%;
 }
 
@@ -507,8 +507,6 @@ export const STYLES = `
   border-radius: 12px;
   border: 1px solid var(--bbl-line);
   background: var(--bbl-panel);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .pad-btn {
@@ -539,8 +537,6 @@ export const STYLES = `
   border: 1px solid var(--bbl-line);
   border-radius: 12px;
   padding: 7px 10px 5px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   text-align: center;
 }
 
@@ -565,8 +561,6 @@ export const STYLES = `
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
@@ -599,8 +593,6 @@ export const STYLES = `
   place-items: center;
   padding: clamp(8px, 3vw, 26px);
   background: rgba(4, 3, 2, 0.74);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
 }
 
 .reader[hidden],
@@ -705,8 +697,6 @@ export const STYLES = `
   background: var(--bbl-panel);
   border: 1px solid var(--bbl-line);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   color: var(--bbl-ink);
   font-size: 13px;
   line-height: 1.6;
@@ -847,27 +837,33 @@ a:focus-visible {
   100% { transform: none; opacity: 1; }
 }
 
-@keyframes walkOut {
+@keyframes dollyOut {
   0% { transform: scale(1); opacity: 1; }
-  100% { transform: scale(1.04); opacity: 0; }
+  100% { transform: scale(1.045); opacity: 0; }
 }
 
-@keyframes walkIn {
-  0% { transform: scale(0.97); opacity: 0; }
+@keyframes dollyIn {
+  0% { transform: scale(0.975); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
 
-.room.is-walking { animation: walkOut 0.3s ease forwards; }
-.room.is-arriving { animation: walkIn 0.34s ease both; }
-.room.is-teleporting { animation: walkOut 0.22s ease forwards; }
+.viewport.is-walking {
+  animation: dollyOut 0.3s ease-in forwards;
+  will-change: transform, opacity;
+}
+
+.viewport.is-arriving {
+  animation: dollyIn 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  will-change: transform, opacity;
+}
 
 :host([quality="low"]) .grain,
 :host([quality="low"]) .wall-light { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .world,
-  .room.is-walking,
-  .room.is-arriving,
+  .viewport.is-walking,
+  .viewport.is-arriving,
   .book,
   .wall-light,
   .mirror,

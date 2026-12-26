@@ -1,9 +1,11 @@
 export const TEMPLATE = `
 <div class="shell" part="shell">
   <div class="stage" part="stage">
-    <div class="scene">
-      <div class="world">
-        <div class="room" part="room"></div>
+    <div class="viewport">
+      <div class="scene">
+        <div class="world">
+          <div class="room" part="room"></div>
+        </div>
       </div>
     </div>
     <div class="vignette"></div>
@@ -20,6 +22,7 @@ export const TEMPLATE = `
     </div>
     <div class="actions">
       <button class="btn" type="button" data-action="book">Pull a book</button>
+      <button class="btn" type="button" data-action="goto">Go to</button>
       <button class="btn" type="button" data-action="random-room">Random room</button>
       <button class="btn" type="button" data-action="bookmarks">Bookmarks</button>
       <button class="btn btn-icon" type="button" data-action="help" title="Help" aria-label="Help">?</button>
@@ -88,6 +91,7 @@ export const TEMPLATE = `
         <li><b>W</b> / <b>Up</b>: walk through the door ahead. <b>S</b> / <b>Down</b>: walk back.</li>
         <li><b>Q</b> / <b>PageUp</b>: climb one level. <b>Z</b> / <b>PageDown</b>: descend one level.</li>
         <li><b>E</b>: pull a random book from this room.</li>
+        <li><b>G</b>: go to typed coordinates in one step.</li>
         <li>Click any spine, or any doorway, with the pointer.</li>
         <li>On touch screens, use the pad in the lower left: turn, walk, climb, descend, pull a book.</li>
         <li>In the reader: <b>Left</b> / <b>Right</b>, <b>PageUp</b> / <b>PageDown</b>, <b>Esc</b> to close.</li>
@@ -109,7 +113,7 @@ export const TEMPLATE = `
       <ul>
         <li>640 books per hexagon: 4 walls, 5 shelves, 32 books per shelf.</li>
         <li>410 pages of 3,200 characters per book.</li>
-        <li>25 symbols: 22 letters, space, comma, period.</li>
+        <li><b data-field="about-symbols">25</b> symbols in the <b data-field="about-alphabet">Borges</b> alphabet.</li>
         <li>Pages in one hexagon: <b data-field="about-room-pages">0</b>.</li>
         <li>Distinct texts: <b data-field="about-texts">0</b>, about <b data-field="about-magnitude">0</b>.</li>
       </ul>
@@ -133,6 +137,22 @@ export const TEMPLATE = `
       </p>
       <div class="modal-actions">
         <button class="btn" type="button" data-action="modal-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" data-modal="goto" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Go to address">
+      <button class="btn btn-icon modal-close" type="button" data-action="modal-close" aria-label="Close go to">x</button>
+      <h2>Go to address</h2>
+      <p>Every hexagon is one hash away. Enter q, r and level z, separated by commas or dots.</p>
+      <div class="address-form">
+        <input class="text-input" type="text" data-field="goto-input" placeholder="12, -4, 3" aria-label="Hexagon address">
+        <button class="btn" type="button" data-action="goto-apply">Go</button>
+      </div>
+      <p class="address-result" data-field="goto-result" role="status"></p>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-action="modal-close">Cancel</button>
       </div>
     </div>
   </div>

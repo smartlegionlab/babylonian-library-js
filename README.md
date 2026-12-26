@@ -31,7 +31,7 @@ No framework, no build step, no package manager, no external fonts, no images, n
 
 ## Overview
 
-The library is a lattice of hexagonal galleries. Four walls of every hexagon are covered with books, the other two are corridors. Each book wall has five shelves and each shelf holds thirty-two volumes. Every volume has four hundred and ten pages of three thousand two hundred characters drawn from an alphabet of twenty-five symbols.
+The library is a lattice of hexagonal galleries. Four walls of every hexagon are covered with books, the other two are corridors. Each book wall has five shelves and each shelf holds thirty-two volumes. Every volume has four hundred and ten pages of three thousand two hundred characters drawn from a configurable alphabet: twenty-five symbols by default, thirty-six in English mode and forty-three in Russian mode.
 
 The important part is that nothing is stored. A hash of the library seed and the room coordinates produces the room, its shelves, the spine colours, every book seed and every character of every page on demand. Rooms are infinite in all horizontal directions and in both vertical directions, and any page is reachable in constant time.
 
@@ -57,6 +57,24 @@ The result is a real library rather than a simulation of one: the same address a
 The corridors are opposite each other, so a level is a straight gallery. Stairs in the vestibule lead up and down, and the door axis rotates by sixty degrees per level, which connects the galleries into one three-dimensional lattice instead of parallel lines.
 
 A mirror hangs in every vestibule, as in the story.
+
+### Alphabets
+
+The geometry, the seeds and the addresses are independent of the alphabet. The symbols of the pages are not:
+
+| `alphabet` | Symbols | Set |
+| --- | --- | --- |
+| `borges` | 25 | 22 Latin letters (a-v), space, comma, period |
+| `en` | 36 | a-z, space, `. , ; : ! ? ' " -` |
+| `ru` | 43 | 33 Cyrillic letters, space, `. , ; : ! ? - « »` |
+
+```html
+<babylonian-library seed="my-site" alphabet="ru"></babylonian-library>
+```
+
+The same address in the same copy of the library holds different text under a different alphabet. A deep link does not carry the alphabet, because the alphabet is a property of the library, not of the address. The About dialog reports the symbol count and the exact number of texts for the active alphabet.
+
+The interface stays English; only the book symbols change.
 
 ---
 
@@ -131,6 +149,7 @@ The library works offline after the module is loaded. There is no telemetry, no 
 | Attribute   | Default   | Meaning                                                                                    |
 |-------------|-----------|--------------------------------------------------------------------------------------------|
 | `seed`      | `babylon` | Any string. Changes every book in the library. The geometry stays the same.                |
+| `alphabet`  | `borges`  | `borges` (25 symbols), `en` (36) or `ru` (43). Changes the symbols of every page.          |
 | `theme`     | `amber`   | `amber` or `blue`. The blue theme reuses the palette of the other SmartLegionLab projects. |
 | `quality`   | `high`    | `low` disables dust, grain and lamp flicker.                                               |
 | `deep-link` | off       | Keeps `location.hash` in sync with the position and the open book as `#bbl=...`.           |
@@ -220,7 +239,7 @@ const home = textAddress('the library is infinite');
 src/
   core/            pure functions, no DOM, testable on their own
     hash.js        32-bit mixing and the stateless character stream
-    alphabet.js    the 25 symbols
+    alphabet.js    the Borges, English and Russian symbol sets
     coords.js      axial hex coordinates, doors, levels, gallery projection
     room.js        room, wall, shelf and book generation
     book.js        pages, lines, random access by page number
@@ -287,15 +306,15 @@ The test suites need `python3`, `google-chrome` and `curl`, and nothing else. Th
 Expected output:
 
 ```
-core: 24/24 passed, 0 failed
-browser: 24/24 passed, 0 failed
+core: 25/25 passed, 0 failed
+browser: 26/26 passed, 0 failed
 ```
 
 The script starts a local server on port 8765, runs both pages in headless Chrome and fails when a suite reports a failing test. `PORT` and `BROWSER` can be overridden.
 
-The core suite covers hashing, symbol distribution, alphabet size, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
+The core suite covers hashing, symbol distribution, all three alphabets, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
 
-The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf and wall clicks, hit testing through the HUD and at the stage edges, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
+The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf and wall clicks, hit testing through the HUD and at the stage edges, typed coordinate jumps, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed and alphabet changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
 
 Both suites print a machine-readable summary into the page, which is what the script reads from the headless DOM.
 
@@ -316,7 +335,7 @@ Both suites print a machine-readable summary into the page, which is what the sc
 - The camera turns by walls and does not look up or down. The room is a gallery, not a free-roam game.
 - Collision, physics, inventory and quests are out of scope.
 - Sound is not included, because an embedded element must never autoplay audio.
-- The interface is English only. The text of the books has no language by design.
+- The interface is English only. The book text uses the selected alphabet; the default is the 25-symbol Borges set, and `en` and `ru` are available.
 - The blue theme changes the interface, not the wood and leather of the room.
 - One room creates 640 spine nodes. Only three walls are visible at a time, and low quality removes the effect layers, but very large embeds on very weak devices are better served by a modest container size.
 

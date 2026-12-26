@@ -27,10 +27,15 @@
         <a href="https://github.com/smartlegionlab/babylonian-library-js" target="_blank" rel="noopener">GitHub</a>
         <a href="https://smartlegionlab.github.io" target="_blank" rel="noopener">smartlegionlab.github.io</a>
     </div>
+    <div class="alphabet-switch" role="group" aria-label="Book alphabet">
+        <button type="button" data-alphabet="borges" class="is-active">Borges 25</button>
+        <button type="button" data-alphabet="en">English 36</button>
+        <button type="button" data-alphabet="ru">Russian 43</button>
+    </div>
 </header>
 
 <main class="stage-wrap">
-    <babylonian-library seed="babylon" deep-link remember></babylonian-library>
+    <babylonian-library seed="babylon" alphabet="borges" deep-link remember></babylonian-library>
 </main>
 
 <footer class="site-foot">

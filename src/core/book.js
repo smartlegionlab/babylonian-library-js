@@ -1,5 +1,5 @@
 import { sample } from './hash.js';
-import { SYMBOLS, SYMBOL_COUNT } from './alphabet.js';
+import { SYMBOLS } from './alphabet.js';
 
 export const PAGES_PER_BOOK = 410;
 export const CHARS_PER_PAGE = 3200;
@@ -14,22 +14,22 @@ export function clampPage(page) {
   return Math.min(PAGES_PER_BOOK, Math.max(1, value));
 }
 
-export function characterAt(seed, page, offset) {
+export function characterAt(seed, page, offset, symbols = SYMBOLS) {
   const index = (clampPage(page) - 1) * CHARS_PER_PAGE + offset;
-  return SYMBOLS[sample(seed, index) % SYMBOL_COUNT];
+  return symbols[sample(seed, index) % symbols.length];
 }
 
-export function pageText(seed, page) {
+export function pageText(seed, page, symbols = SYMBOLS) {
   const start = (clampPage(page) - 1) * CHARS_PER_PAGE;
   let text = '';
   for (let offset = 0; offset < CHARS_PER_PAGE; offset += 1) {
-    text += SYMBOLS[sample(seed, start + offset) % SYMBOL_COUNT];
+    text += symbols[sample(seed, start + offset) % symbols.length];
   }
   return text;
 }
 
-export function pageLines(seed, page) {
-  const text = pageText(seed, page);
+export function pageLines(seed, page, symbols = SYMBOLS) {
+  const text = pageText(seed, page, symbols);
   const lines = [];
   for (let line = 0; line < LINES_PER_PAGE; line += 1) {
     lines.push(text.slice(line * COLUMNS, (line + 1) * COLUMNS));

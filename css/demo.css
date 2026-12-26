@@ -97,6 +97,35 @@ body {
 
 .head-btns a:hover { background: rgba(224, 168, 78, 0.16); }
 
+.alphabet-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.alphabet-switch button {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--demo-muted);
+  background: rgba(224, 168, 78, 0.04);
+  border: 1px solid var(--demo-line);
+  border-radius: 999px;
+  padding: 6px 13px;
+  cursor: pointer;
+}
+
+.alphabet-switch button:hover { color: var(--demo-accent); }
+
+.alphabet-switch button.is-active {
+  color: #1b140d;
+  background: var(--demo-accent);
+  border-color: var(--demo-accent);
+}
+
 .stage-wrap {
   width: min(1180px, 100%);
   border-radius: 18px;

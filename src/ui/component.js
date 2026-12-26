@@ -17,16 +17,13 @@ import {
   neighbor,
   normalizeWall,
   oppositeWall,
-  pageLines,
   sanitizeRoom,
   textAddress,
-  totalTextsFormula,
-  totalTextsPower,
   createLibrary,
 } from '../core/index.js';
 import { STYLES } from './styles.js';
 import { TEMPLATE } from './template.js';
-import { renderRoom, setWallVisibility } from './room-view.js';
+import { buildRoom, renderRoom, setWallVisibility } from './room-view.js';
 import { Atmosphere, createGrainDataUrl } from './effects.js';
 import { drawMinimap } from './minimap.js';
 
@@ -52,7 +49,7 @@ function bookWallFacing(z) {
 
 export class BabylonianLibraryElement extends HTMLElement {
   static get observedAttributes() {
-    return ['seed', 'theme', 'quality', 'start'];
+    return ['seed', 'alphabet', 'theme', 'quality', 'start'];
   }
 
   constructor() {
@@ -85,6 +82,7 @@ export class BabylonianLibraryElement extends HTMLElement {
       stage: this._shadow.querySelector('.stage'),
       scene: this._shadow.querySelector('.scene'),
       world: this._shadow.querySelector('.world'),
+      viewport: this._shadow.querySelector('.viewport'),
       room: this._shadow.querySelector('.room'),
       fx: this._shadow.querySelector('.fx'),
       shade: this._shadow.querySelector('.step-shade'),
@@ -113,8 +111,12 @@ export class BabylonianLibraryElement extends HTMLElement {
       aboutMagnitude: byField('about-magnitude'),
       aboutSeed: byField('about-seed'),
       aboutVersion: byField('about-version'),
+      aboutSymbols: byField('about-symbols'),
+      aboutAlphabet: byField('about-alphabet'),
       textInput: byField('text-input'),
       textResult: byField('text-result'),
+      gotoInput: byField('goto-input'),
+      gotoResult: byField('goto-result'),
       openTextAddress: this._shadow.querySelector('[data-action="open-text-address"]'),
     };
   }
@@ -141,7 +143,10 @@ export class BabylonianLibraryElement extends HTMLElement {
       if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
       this.setAttribute('role', 'region');
       this.setAttribute('aria-label', 'Babylonian Library');
-      this._library = createLibrary({ seed: this.getAttribute('seed') || undefined });
+      this._library = createLibrary({
+        seed: this.getAttribute('seed') || undefined,
+        alphabet: this.getAttribute('alphabet') || undefined,
+      });
       this._installGrain();
       this._fillAbout();
       this._restore();
@@ -164,12 +169,17 @@ export class BabylonianLibraryElement extends HTMLElement {
 
   attributeChangedCallback(name, oldValue, newValue) {
     if (!this._ready || oldValue === newValue) return;
-    if (name === 'seed') {
+    if (name === 'seed' || name === 'alphabet') {
       this._closeReader();
-      this._library = createLibrary({ seed: newValue || undefined });
+      this._library = createLibrary({
+        seed: this.getAttribute('seed') || undefined,
+        alphabet: this.getAttribute('alphabet') || undefined,
+      });
       this._fillAbout();
       this._render();
-      this._toast(`New library seed: ${this._library.rawSeed}`);
+      this._toast(name === 'alphabet'
+        ? `Alphabet: ${this._library.summary().alphabetLabel}`
+        : `New library seed: ${this._library.rawSeed}`);
     } else if (name === 'start') {
       const room = parseStart(newValue);
       if (room) this._teleport(room, this._facing, false);
@@ -233,6 +243,13 @@ export class BabylonianLibraryElement extends HTMLElement {
       }
     };
     this._refs.textInput.addEventListener('keydown', this._boundHandlers.textKey);
+    this._boundHandlers.gotoKey = (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this._applyGoto();
+      }
+    };
+    this._refs.gotoInput.addEventListener('keydown', this._boundHandlers.gotoKey);
   }
 
   _attach() {
@@ -279,8 +296,10 @@ export class BabylonianLibraryElement extends HTMLElement {
   _fillAbout() {
     const summary = this._library.summary();
     this._refs.aboutRoomPages.textContent = formatInteger(ROOM_PAGE_COUNT);
-    this._refs.aboutTexts.textContent = totalTextsFormula();
-    this._refs.aboutMagnitude.textContent = totalTextsPower();
+    this._refs.aboutTexts.textContent = summary.texts;
+    this._refs.aboutMagnitude.textContent = summary.magnitude;
+    this._refs.aboutSymbols.textContent = String(summary.symbols);
+    this._refs.aboutAlphabet.textContent = summary.alphabetLabel;
     this._refs.aboutSeed.textContent = this._library.rawSeed;
     this._refs.aboutVersion.textContent = VERSION;
     this._refs.aboutRoomPages.title = `${summary.booksPerRoom} books, ${summary.pagesPerBook} pages each`;
@@ -473,6 +492,49 @@ export class BabylonianLibraryElement extends HTMLElement {
     }, 1);
   }
 
+  _snapYaw() {
+    const world = this._refs.world;
+    const previous = world.style.transition;
+    world.style.transition = 'none';
+    this._applyYaw();
+    void world.offsetWidth;
+    world.style.transition = previous;
+  }
+
+  _moveTo(location, facing, animate = true) {
+    const nextModel = this._library.room(location);
+    const instant = !animate || this._prefersReducedMotion();
+    this._busy = true;
+    let fragment = null;
+    this._after(instant ? 0 : 90, () => {
+      fragment = buildRoom(nextModel);
+    });
+    if (!instant) {
+      this._refs.viewport.classList.add('is-walking');
+      this._refs.shade.classList.add('is-active');
+    }
+    this._after(instant ? 0 : 300, () => {
+      this._location = location;
+      this._facing = normalizeWall(facing);
+      this._room = nextModel;
+      this._refs.room.replaceChildren(fragment || buildRoom(nextModel));
+      this._snapYaw();
+      setWallVisibility(this._refs.room, this._facing, this._facing);
+      this._refs.viewport.classList.remove('is-walking');
+      this._refs.shade.classList.remove('is-active');
+      if (!instant) this._refs.viewport.classList.add('is-arriving');
+      this._updateHud();
+      this._syncHash();
+      this._save();
+      this._consumePending();
+      this._emit('bbl:roomchange', this.getState());
+      this._after(instant ? 0 : 360, () => {
+        this._refs.viewport.classList.remove('is-arriving');
+        this._busy = false;
+      });
+    });
+  }
+
   _walk(direction) {
     if (this._busy || this._book) return;
     const wall = direction >= 0 ? this._facing : oppositeWall(this._facing);
@@ -481,88 +543,22 @@ export class BabylonianLibraryElement extends HTMLElement {
       this._shake();
       return;
     }
-    this._busy = true;
-    this._refs.room.classList.add('is-walking');
-    this._refs.shade.classList.add('is-active');
-    this._after(300, () => {
-      this._location = neighbor(this._location, wall);
-      this._room = this._library.room(this._location);
-      renderRoom(this._refs.room, this._room);
-      setWallVisibility(this._refs.room, this._facing, this._facing);
-      this._refs.room.classList.remove('is-walking');
-      this._refs.room.classList.add('is-arriving');
-      this._refs.shade.classList.remove('is-active');
-      this._after(360, () => {
-        this._refs.room.classList.remove('is-arriving');
-        this._busy = false;
-      });
-      this._updateHud();
-      this._syncHash();
-      this._save();
-      this._emit('bbl:roomchange', this.getState());
-    });
+    this._moveTo(neighbor(this._location, wall), this._facing, true);
   }
 
   _changeFloor(delta) {
     if (this._busy || this._book) return;
-    if (this._location.z + delta > 1000 || this._location.z + delta < -1000) return;
-    this._busy = true;
-    this._refs.room.classList.add('is-teleporting');
-    this._refs.shade.classList.add('is-active');
-    this._after(220, () => {
-      this._location = floorNeighbor(this._location, delta);
-      this._facing = normalizeWall(doorWalls(this._location.z)[0]);
-      this._room = this._library.room(this._location);
-      renderRoom(this._refs.room, this._room);
-      this._applyYaw();
-      setWallVisibility(this._refs.room, this._facing, this._facing);
-      this._refs.room.classList.remove('is-teleporting');
-      this._refs.room.classList.add('is-arriving');
-      this._refs.shade.classList.remove('is-active');
-      this._after(360, () => {
-        this._refs.room.classList.remove('is-arriving');
-        this._busy = false;
-      });
-      this._updateHud();
-      this._syncHash();
-      this._save();
-      this._emit('bbl:roomchange', this.getState());
-    });
+    const z = this._location.z + delta;
+    if (z > 1000 || z < -1000) return;
+    const next = floorNeighbor(this._location, delta);
+    this._moveTo(next, normalizeWall(doorWalls(next.z)[0]), true);
   }
 
   _teleport(room, facing, animate = true) {
     const clean = sanitizeRoom(room);
     if (!clean || this._busy) return false;
     if (this._book) this._closeReader();
-    this._busy = true;
-    const apply = () => {
-      this._location = clean;
-      this._facing = normalizeWall(facing || 0);
-      this._room = this._library.room(this._location);
-      renderRoom(this._refs.room, this._room);
-      this._applyYaw();
-      setWallVisibility(this._refs.room, this._facing, this._facing);
-      this._refs.room.classList.remove('is-teleporting');
-      this._refs.room.classList.add('is-arriving');
-      this._refs.shade.classList.remove('is-active');
-      this._after(360, () => {
-        this._refs.room.classList.remove('is-arriving');
-        this._busy = false;
-      });
-      this._updateHud();
-      this._syncHash();
-      this._save();
-      this._consumePending();
-      this._emit('bbl:roomchange', this.getState());
-    };
-    if (!animate) {
-      apply();
-      this._busy = false;
-      return true;
-    }
-    this._refs.room.classList.add('is-teleporting');
-    this._refs.shade.classList.add('is-active');
-    this._after(220, apply);
+    this._moveTo(clean, facing || 0, animate);
     return true;
   }
 
@@ -579,9 +575,13 @@ export class BabylonianLibraryElement extends HTMLElement {
 
   _shake() {
     if (this._prefersReducedMotion()) return;
-    this._refs.room.classList.remove('is-teleporting');
-    this._refs.room.animate(
-      [{ transform: 'translateZ(0)' }, { transform: 'translateZ(-26px)' }, { transform: 'translateZ(0)' }],
+    this._refs.viewport.animate(
+      [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-6px)' },
+        { transform: 'translateX(5px)' },
+        { transform: 'translateX(0)' },
+      ],
       { duration: 240, easing: 'ease-out' },
     );
   }
@@ -646,7 +646,7 @@ export class BabylonianLibraryElement extends HTMLElement {
     const total = PAGES_PER_BOOK;
     this._refs.bookTitle.textContent = `Book ${bookLabel(address)}`;
     this._refs.bookAddress.textContent = `hex ${formatHex(this._location)} | ${formatFloor(this._location.z)} | ${bookLabel(address)}`;
-    this._refs.pageText.textContent = pageLines(seed, page).join('\n');
+    this._refs.pageText.textContent = this._library.lines(seed, page).join('\n');
     this._refs.pageInput.value = String(page);
     this._refs.pageCount.textContent = `${page} / ${total}`;
     this._refs.prev.disabled = page <= 1;
@@ -664,6 +664,18 @@ export class BabylonianLibraryElement extends HTMLElement {
     this._refs.readerCard.setAttribute('aria-label', `Book page ${page} of ${total}`);
     this._syncBookmarkButton();
     this._announce(`Page ${page} of ${total}.`);
+  }
+
+  _applyGoto() {
+    const room = parseStart(this._refs.gotoInput.value);
+    if (!room) {
+      this._refs.gotoResult.textContent = 'Use three integers: q, r, z.';
+      return;
+    }
+    this._closeModal();
+    if (this._teleport(room, bookWallFacing(room.z), true)) {
+      this._toast(`Hexagon ${room.q}, ${room.r}, level ${room.z}`);
+    }
   }
 
   _addressText() {
@@ -827,8 +839,16 @@ export class BabylonianLibraryElement extends HTMLElement {
     }
     modal.hidden = false;
     if (name === 'bookmarks') this._renderBookmarks();
+    if (name === 'goto') {
+      this._refs.gotoInput.value = `${this._location.q}, ${this._location.r}, ${this._location.z}`;
+      this._refs.gotoResult.textContent = `Current hexagon ${formatHex(this._location)}.`;
+    }
     const focusable = modal.querySelector('button, input, [tabindex]:not([tabindex="-1"])');
     if (focusable) focusable.focus();
+    if (name === 'goto') {
+      this._refs.gotoInput.focus();
+      this._refs.gotoInput.select();
+    }
   }
 
   _closeModal() {
@@ -1001,6 +1021,12 @@ export class BabylonianLibraryElement extends HTMLElement {
       case 'book':
         this._pullBook();
         break;
+      case 'goto':
+        this._openModal('goto');
+        break;
+      case 'goto-apply':
+        this._applyGoto();
+        break;
       case 'random-room':
         this._randomRoom();
         break;
@@ -1115,6 +1141,11 @@ export class BabylonianLibraryElement extends HTMLElement {
         event.preventDefault();
         this._pullBook();
         break;
+      case 'g':
+      case 'G':
+        event.preventDefault();
+        this._openModal('goto');
+        break;
       case 'Escape':
         if (!this._refs.reader.hidden) this._closeReader();
         break;
@@ -1213,6 +1244,7 @@ export class BabylonianLibraryElement extends HTMLElement {
         ? { address: { ...this._book.address }, page: this._book.page }
         : null,
       seed: this._library.rawSeed,
+      alphabet: this._library.alphabet,
       version: VERSION,
     };
   }
@@ -1239,6 +1271,7 @@ export class BabylonianLibraryElement extends HTMLElement {
       this._refs.pageInput.removeEventListener('change', this._boundHandlers.pageChange);
       this._refs.pageInput.removeEventListener('keydown', this._boundHandlers.pageKey);
       this._refs.textInput.removeEventListener('keydown', this._boundHandlers.textKey);
+      this._refs.gotoInput.removeEventListener('keydown', this._boundHandlers.gotoKey);
       this._bound = false;
     }
   }

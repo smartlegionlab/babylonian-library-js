@@ -24,14 +24,14 @@ export function formatFloor(z) {
   return `level ${z}`;
 }
 
-export function totalTextExponent() {
-  return Math.floor(BOOK_CHAR_COUNT * Math.log10(SYMBOL_COUNT));
+export function totalTextExponent(symbolCount = SYMBOL_COUNT) {
+  return Math.floor(BOOK_CHAR_COUNT * Math.log10(symbolCount));
 }
 
-export function totalTextsFormula() {
-  return `${SYMBOL_COUNT}^${formatInteger(BOOK_CHAR_COUNT)}`;
+export function totalTextsFormula(symbolCount = SYMBOL_COUNT) {
+  return `${symbolCount}^${formatInteger(BOOK_CHAR_COUNT)}`;
 }
 
-export function totalTextsPower() {
-  return `10^${formatInteger(totalTextExponent())}`;
+export function totalTextsPower(symbolCount = SYMBOL_COUNT) {
+  return `10^${formatInteger(totalTextExponent(symbolCount))}`;
 }
