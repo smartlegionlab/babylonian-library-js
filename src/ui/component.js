@@ -28,7 +28,7 @@ import { Atmosphere, createGrainDataUrl } from './effects.js';
 import { renderHexMap } from './hexmap.js';
 import { renderShelfPicker } from './shelves.js';
 
-export const VERSION = '1.1.1';
+export const VERSION = '1.2.0';
 const DEFAULT_TAG = 'babylonian-library';
 const SCENE_WIDTH = 1000;
 const SCENE_HEIGHT = 640;

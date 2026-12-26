@@ -203,7 +203,7 @@ export const TEMPLATE = `
       <h3>Project</h3>
       <p>
         <a href="https://github.com/smartlegionlab/babylonian-library-js" target="_blank" rel="noopener">github.com/smartlegionlab/babylonian-library-js</a><br>
-        version <b data-field="about-version">1.1.1</b><br>
+        version <b data-field="about-version">1.2.0</b><br>
         <a href="https://smartlegionlab.github.io" target="_blank" rel="noopener">smartlegionlab.github.io</a>
       </p>
       <div class="modal-actions">
