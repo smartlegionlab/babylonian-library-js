@@ -221,7 +221,7 @@ Room content is a pure function of the seed and the address. Two browsers in dif
 
 ### Geometry
 
-The hexagon is a regular hexagon with an apothem of 330 CSS pixels and a side of 381 pixels. Six wall planes are placed at sixty-degree steps around the camera, each rotated to face the centre and translated outward by the apothem. Three walls face the viewer at any time; the rest are hidden to keep the DOM cheap and to avoid perspective artefacts behind the camera.
+The hexagon is a regular hexagon with an apothem of 430 CSS pixels and a side of 497 pixels. Six wall planes are placed at sixty-degree steps around the camera, each rotated to face the centre and translated outward by the apothem. The camera sits 100 pixels in front of the centre, toward the facing wall, so the side walls never cross the eye plane and their projected bounds stay finite. Three walls face the viewer at any time; the rest are hidden to keep the DOM cheap and to avoid perspective artefacts behind the camera.
 
 Each door wall carries a corridor opening, two staircase buttons and a mirror. Book walls carry five shelves of thirty-two spines. A spine click is handled by one delegated listener, and its seed is already part of the room model.
 

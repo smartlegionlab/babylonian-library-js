@@ -10,10 +10,11 @@ export const STYLES = `
   --bbl-line: rgba(224, 168, 78, 0.24);
   --bbl-danger: #ff8a72;
   --bbl-ok: #86d6a0;
-  --apothem: 330px;
-  --wall-w: 381px;
+  --apothem: 430px;
+  --wall-w: 497px;
   --room-h: 440px;
   --perspective: 520px;
+  --camera-offset: 100px;
   --zoom: 1;
   display: block;
   position: relative;
@@ -70,7 +71,7 @@ export const STYLES = `
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: translateZ(var(--perspective)) rotateY(var(--yaw, 180deg));
+  transform: translateZ(calc(var(--perspective) + var(--camera-offset))) rotateY(var(--yaw, 180deg));
   transition: transform 0.42s cubic-bezier(0.34, 0.8, 0.32, 1);
 }
 
@@ -716,13 +717,13 @@ a:focus-visible {
 }
 
 @keyframes walkOut {
-  0% { transform: translateZ(0) scale(1); opacity: 1; }
-  100% { transform: translateZ(170px) scale(1.05); opacity: 0; }
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.04); opacity: 0; }
 }
 
 @keyframes walkIn {
-  0% { transform: translateZ(-130px) scale(0.96); opacity: 0; }
-  100% { transform: translateZ(0) scale(1); opacity: 1; }
+  0% { transform: scale(0.97); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 .room.is-walking { animation: walkOut 0.3s ease forwards; }

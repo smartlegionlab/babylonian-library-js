@@ -31,7 +31,7 @@ export function createBook(seed, wall, shelf, index) {
     index,
     seed: bookSeedValue,
     tone: pick(bookSeedValue, 1, SPINE_TONES),
-    width: 8.5 + unit(bookSeedValue, 2) * 3.6,
+    width: 11.2 + unit(bookSeedValue, 2) * 4.2,
     height: 47 + unit(bookSeedValue, 3) * 17,
     band: unit(bookSeedValue, 4) > 0.72,
     lean: unit(bookSeedValue, 5) > 0.93,

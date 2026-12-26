@@ -207,7 +207,7 @@ test('room: book visuals are deterministic and in range', () => {
       for (const book of shelf.books) {
         equal(book.wall, wall.index, 'wall index');
         equal(book.shelf, shelf.index, 'shelf index');
-        assert(book.width >= 8.5 && book.width <= 12.1, 'width');
+        assert(book.width >= 11.2 && book.width <= 15.4, 'width');
         assert(book.height >= 47 && book.height <= 64, 'height');
         labels.add(`${book.wall}.${book.shelf}.${book.index}`);
       }
