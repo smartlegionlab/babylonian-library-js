@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Library of Babel - an infinite library in vanilla JavaScript</title>
+    <meta name="description" content="A working hexagonal Library of Babel after Borges: infinite rooms, 640 books each, 410 pages of 3200 characters, all generated from coordinates in pure JavaScript, CSS and HTML.">
+    <meta name="theme-color" content="#0a0806">
+    <link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+<header class="site-head">
+    <p class="kicker">Jorge Luis Borges, in the browser</p>
+    <h1 class="site-title">The <span class="hi">Library of Babel</span></h1>
+    <p class="site-sub">An infinite hexagonal library. Every room holds six walls, four of them covered with
+        books, every shelf the same thirty-two volumes, and every page is generated from its address alone.</p>
+    <div class="badges">
+        <span>Pure JavaScript</span>
+        <span>No dependencies</span>
+        <span>No build step</span>
+        <span>Custom element</span>
+        <span>640 books per room</span>
+        <span>25 symbols</span>
+        <span>10^1,834,097 texts</span>
+    </div>
+</header>
+
+<main class="stage-wrap">
+    <babylonian-library seed="babylon" deep-link remember></babylonian-library>
+</main>
+
+<footer class="site-foot">
+    <p>Move with <b>A</b> and <b>D</b>, walk with <b>W</b>, change level with <b>Q</b> and <b>Z</b>, pull a book with <b>E</b>,
+        or click a spine. The address in the corner is permanent and can be shared.</p>
+    <p><a href="README.md">How it works</a> | BSD 3-Clause | <span id="version"></span></p>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
