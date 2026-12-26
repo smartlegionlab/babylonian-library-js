@@ -1,16 +1,31 @@
 # babylonian-library-js
 
+[![GitHub stars](https://img.shields.io/github/stars/smartlegionlab/babylonian-library-js?style=social)](https://github.com/smartlegionlab/babylonian-library-js/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/smartlegionlab/babylonian-library-js?style=social)](https://github.com/smartlegionlab/babylonian-library-js/network/members)
+[![GitHub top language](https://img.shields.io/github/languages/top/smartlegionlab/babylonian-library-js)](https://github.com/smartlegionlab/babylonian-library-js)
+[![GitHub license](https://img.shields.io/github/license/smartlegionlab/babylonian-library-js)](https://github.com/smartlegionlab/babylonian-library-js/blob/master/LICENSE)
+
 [![Pure JavaScript](https://img.shields.io/badge/pure%20JavaScript-ES%20modules-f7df1e)](https://developer.mozilla.org/docs/Web/JavaScript)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-00c853)
 ![No build step](https://img.shields.io/badge/build%20step-none-0d6efd)
 ![Custom element](https://img.shields.io/badge/element-babylonian--library-b388ff)
 ![Books](https://img.shields.io/badge/books%20per%20room-640-e0a84e)
 ![Texts](https://img.shields.io/badge/texts-25%5E1312000-ff7043)
-[![License](https://img.shields.io/badge/license-BSD%203--Clause-8b949e)](LICENSE)
+[![Version](https://img.shields.io/badge/version-1.0.0-e0a84e)](https://github.com/smartlegionlab/babylonian-library-js)
 
 A working, infinite **Library of Babel** after Jorge Luis Borges, written in plain JavaScript, CSS and HTML. It ships as one custom element that can be dropped into any page, and every room, shelf, book and page is generated from its coordinates alone.
 
 No framework, no build step, no package manager, no external fonts, no images, no network requests after the files are loaded.
+
+---
+
+## Demo
+
+- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/babylonian-library-js/)
+- Author site: [smartlegionlab.github.io](https://smartlegionlab.github.io)
+- Source and releases: [github.com/smartlegionlab/babylonian-library-js](https://github.com/smartlegionlab/babylonian-library-js)
+
+![The Library of Babel](data/images/babylonian-library.png)
 
 ---
 
@@ -65,13 +80,14 @@ Then open [http://localhost:8000](http://localhost:8000). Any static server work
 | `Q` / `PageUp` | Climb one level |
 | `Z` / `PageDown` | Descend one level |
 | `E` | Pull a random book from the current hexagon |
-| Click a spine | Open that book |
-| Click a corridor | Walk through it |
+| Click a spine or any shelf | Open the nearest book |
+| Click a corridor wall or doorway | Walk through that corridor |
 | Click a staircase | Change level |
+| Touch pad, lower left | Turn, walk, climb, descend, pull a book |
 | `Left` / `Right`, `PageUp` / `PageDown` in the reader | Turn pages |
 | `Esc` | Close the book, modal or help |
 
-On touch screens, swiping horizontally turns the room; tapping a corridor, a staircase or a spine works as with a mouse.
+On touch screens, swiping horizontally turns the room and the touch pad in the lower left handles turning, walking, levels and books. Tapping a corridor wall, a staircase or a shelf works as with a mouse.
 
 The address chip shows the hexagon as `q.r.z`. The minimap shows the position along the current gallery and the level. The same numbers always open the same room.
 
@@ -181,6 +197,23 @@ Enable `deep-link` on one element per page. Two instances with deep links share 
 
 ---
 
+### Address a text
+
+The About dialog can give any phrase a permanent address: hexagon, wall, shelf, book and page. The same phrase always lands on the same address, because the mapping is a hash and does not depend on the library seed.
+
+This is a mapping, not a search. The page at that address contains other letters: the library already contains every possible page, and no finite search can find a chosen one. The address is a way to give a text a home, not a way to find a text.
+
+The core exposes it directly:
+
+```js
+import { textAddress } from './src/core/index.js';
+
+const home = textAddress('the library is infinite');
+// { room: { q, r, z }, address: { wall, shelf, index }, page, key }
+```
+
+---
+
 ## Architecture
 
 ```
@@ -254,15 +287,15 @@ The test suites need `python3`, `google-chrome` and `curl`, and nothing else. Th
 Expected output:
 
 ```
-core: 23/23 passed, 0 failed
-browser: 18/18 passed, 0 failed
+core: 24/24 passed, 0 failed
+browser: 22/22 passed, 0 failed
 ```
 
 The script starts a local server on port 8765, runs both pages in headless Chrome and fails when a suite reports a failing test. `PORT` and `BROWSER` can be overridden.
 
-The core suite covers hashing, symbol distribution, alphabet size, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, book determinism, address validation, router round trips and the Borges totals.
+The core suite covers hashing, symbol distribution, alphabet size, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
 
-The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, the reader, page controls, bookmarks, seed changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
+The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf clicks, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, seed changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
 
 Both suites print a machine-readable summary into the page, which is what the script reads from the headless DOM.
 
@@ -292,6 +325,17 @@ Both suites print a machine-readable summary into the page, which is what the sc
 ## Differences from the neural-network projects
 
 The sibling projects in this account implement neural networks from scratch. This one is deliberately not a neural network. The library is deterministic and exact: learning would add nothing to a space that already contains every book, and a generated page that drifts with training would stop being an address. The interesting engineering here is stateless procedural generation, CSS 3D and an embeddable custom element.
+
+---
+
+## Author
+
+**Alexander Suvorov**
+
+- GitHub: [@smartlegionlab](https://github.com/smartlegionlab)
+- Site: [smartlegionlab.github.io](https://smartlegionlab.github.io)
+- Repository: [babylonian-library-js](https://github.com/smartlegionlab/babylonian-library-js)
+- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/babylonian-library-js/)
 
 ---
 

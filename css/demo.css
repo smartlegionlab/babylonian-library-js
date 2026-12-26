@@ -76,6 +76,27 @@ body {
   padding: 4px 10px;
 }
 
+.head-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.head-btns a {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--demo-accent);
+  text-decoration: none;
+  border: 1px solid var(--demo-line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: rgba(224, 168, 78, 0.06);
+}
+
+.head-btns a:hover { background: rgba(224, 168, 78, 0.16); }
+
 .stage-wrap {
   width: min(1180px, 100%);
   border-radius: 18px;
