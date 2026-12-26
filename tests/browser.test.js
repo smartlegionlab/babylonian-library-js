@@ -22,6 +22,10 @@ function keys(element, key) {
   element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
 }
 
+function clickNode(node) {
+  node.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+}
+
 function mount(attributes = {}) {
   const element = document.createElement('babylonian-library');
   element.setAttribute('seed', attributes.seed || 'browser-tests');
@@ -45,7 +49,7 @@ await testAsync('component: mounts full hexagon', async () => {
   equal(shadow.querySelectorAll('.wall.is-books').length, 4, 'book walls');
   equal(shadow.querySelectorAll('.shelf').length, 20, 'shelves');
   equal(shadow.querySelector('[data-field="address"]').textContent, '0.0.0', 'address chip');
-  equal(shadow.querySelector('[data-field="gallery"]').textContent, 'gallery east | ground level', 'gallery chip');
+  equal(shadow.querySelector('[data-field="gallery"]').textContent, 'ground level | facing north-east | corridor east/west', 'gallery chip');
   equal(library.getAttribute('role'), 'region', 'host role');
   equal(library.getState().facing, 1, 'starts facing a book wall');
 });
@@ -57,6 +61,18 @@ await testAsync('component: public api and summary', async () => {
   const state = library.getState();
   equal(state.room.q, 0, 'state q');
   equal(state.version, '1.1.1', 'version');
+});
+
+await testAsync('component: a stored corridor view reloads facing books', async () => {
+  try {
+    window.localStorage.setItem('bbl:last:remember-tests:borges', JSON.stringify({ q: 4, r: 5, z: 0, f: 0 }));
+  } catch (error) { /* storage is optional */ }
+  const remembered = mount({ seed: 'remember-tests', remember: 'true' });
+  equal(remembered.getState().facing, 1, 'corridor facing replaced by a book wall');
+  equal(remembered.getState().room.q, 4, 'stored room kept');
+  remembered.destroy();
+  remembered.remove();
+  try { window.localStorage.removeItem('bbl:last:remember-tests:borges'); } catch (error) { /* storage is optional */ }
 });
 
 await testAsync('component: turning rotates three visible walls', async () => {
@@ -310,7 +326,7 @@ await testAsync('component: deep link follows navigation', async () => {
   assert(hash.startsWith('#bbl='), 'hash prefix');
   assert(hash.includes(`q=${state.room.q}`) && hash.includes(`r=${state.room.r}`), 'hash room');
   assert(hash.includes('z=1'), 'hash level');
-  assert(hash.includes('f=2'), 'hash facing');
+  assert(hash.includes('f=3'), 'hash facing');
 });
 
 await testAsync('component: start attribute opens a fixed room', async () => {
@@ -325,9 +341,144 @@ await testAsync('component: start attribute opens a fixed room', async () => {
 await testAsync('component: levels rotate the gallery axis', async () => {
   const state = library.getState();
   assert(state.room.z === 1, 'on level 1');
-  equal(state.facing, 2, 'facing after stairs');
+  equal(state.facing, 3, 'facing after stairs sits before a book wall');
   const doors = Array.from(shadow.querySelectorAll('.wall.is-door')).map((wall) => wall.dataset.wall);
   equal(doors.sort().join(','), '2,5', 'doors on level 1');
+});
+
+await testAsync('map: shows the hexagon, walls and corridors', async () => {
+  await sleep(600);
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(800);
+  const map = shadow.querySelector('[data-field="map"]');
+  const svg = map.querySelector('svg');
+  assert(svg, 'compact hexagon map rendered');
+  equal(map.querySelectorAll('.map-hit').length, 6, 'six clickable walls');
+  equal(map.querySelectorAll('.map-books').length, 4, 'four book walls');
+  equal(map.querySelectorAll('.map-door').length, 2, 'two corridors');
+  equal(map.querySelectorAll('.map-facing-arrow').length, 1, 'view arrow');
+  const rect = map.getBoundingClientRect();
+  assert(rect.width > 80 && rect.height > 60, `map size ${rect.width}x${rect.height}`);
+  const walkHit = map.querySelector('[data-action="map-walk"][data-wall="0"]');
+  assert(walkHit, 'map walk hit');
+  clickNode(walkHit);
+  await waitFor(() => library.getState().room.q === 1, 'map corridor walks east');
+  await sleep(600);
+});
+
+await testAsync('map: shelves picker lists every wall, shelf and book', async () => {
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(800);
+  shadow.querySelector('.map-tool[data-action="shelves"]').click();
+  await waitFor(() => !shadow.querySelector('[data-modal="shelves"]').hidden, 'shelves modal');
+  const picker = shadow.querySelector('[data-field="shelf-picker"]');
+  equal(picker.querySelectorAll('[data-shelf-wall]').length, 4, 'four wall tabs');
+  equal(picker.querySelectorAll('[data-shelf-level]').length, 5, 'five shelf tabs');
+  equal(picker.querySelectorAll('[data-open-book]').length, 32, 'thirty-two books');
+  clickNode(picker.querySelector('[data-shelf-wall="2"]'));
+  await waitFor(() => shadow.querySelector('[data-shelf-wall="2"]').classList.contains('is-active'), 'wall tab');
+  clickNode(shadow.querySelector('[data-shelf-level="4"]'));
+  await waitFor(() => shadow.querySelector('[data-shelf-level="4"]').classList.contains('is-active'), 'shelf tab');
+  const foot = shadow.querySelector('[data-field="shelf-picker"] .picker-foot');
+  assert(foot.textContent.includes('Wall 3') && foot.textContent.includes('shelf 5'), `picker foot ${foot.textContent}`);
+  clickNode(shadow.querySelector('[data-field="shelf-picker"] [data-open-book]'));
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'picker book opened');
+  const state = library.getState();
+  deepEqual(state.book.address, { wall: 2, shelf: 4, index: 0 }, 'picker book address');
+  equal(state.book.page, 1, 'picker book page');
+  assert(shadow.querySelector('[data-modal="shelves"]').hidden, 'modal closes for the reader');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'picker reader closed');
+});
+
+await testAsync('component: 2D view shows the map and the shelves', async () => {
+  const toggle = shadow.querySelector('.map-tool[data-action="toggle-2d"]');
+  toggle.click();
+  await sleep(80);
+  assert(shadow.querySelector('.shell').classList.contains('is-flat'), 'flat mode');
+  equal(getComputedStyle(shadow.querySelector('.stage')).display, 'none', 'stage hidden');
+  assert(shadow.querySelector('[data-field="flat-map"] svg'), 'large flat map');
+  equal(shadow.querySelectorAll('[data-field="flat-picker"] [data-open-book]').length, 32, 'flat shelves');
+  assert(shadow.querySelector('[data-field="map"] svg'), 'compact map still mounted');
+  clickNode(shadow.querySelector('[data-field="flat-picker"] [data-open-book]'));
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'flat picker book');
+  assert(library.getState().book, 'flat book state');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'flat reader closed');
+  shadow.querySelector('.flat-actions [data-action="toggle-2d"]').click();
+  await sleep(80);
+  assert(!shadow.querySelector('.shell').classList.contains('is-flat'), 'back to 3D');
+  assert(getComputedStyle(shadow.querySelector('.stage')).display !== 'none', 'stage visible');
+});
+
+await testAsync('component: refuses a book while a step is in progress', async () => {
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  const accepted = library.openBook({ wall: 1, shelf: 0, index: 0 }, 1);
+  equal(accepted, false, 'book refused during transition');
+  assert(shadow.querySelector('.toast').classList.contains('is-visible'), 'toast explains');
+  await sleep(800);
+  const after = library.openBook({ wall: 1, shelf: 0, index: 0 }, 1);
+  equal(after, true, 'book accepted when idle');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'guard reader closed');
+});
+
+await testAsync('component: walking stops at the coordinate limit', async () => {
+  library.goTo({ q: 1000000, r: 0, z: 0 }, 0);
+  await sleep(800);
+  equal(library.getState().room.q, 1000000, 'edge room reached');
+  keys(library, 'w');
+  await sleep(160);
+  equal(library.getState().room.q, 1000000, 'did not leave the addressable range');
+  assert(shadow.querySelector('.toast').textContent.includes('edge'), 'edge toast');
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(800);
+});
+
+await testAsync('component: rotation hint can be dismissed', async () => {
+  const hint = shadow.querySelector('[data-field="rotate-hint"]');
+  assert(hint, 'hint exists');
+  assert(hint.querySelector('.rotate-phone'), 'animated phone');
+  clickNode(hint.querySelector('[data-action="dismiss-rotate"]'));
+  assert(hint.classList.contains('is-dismissed'), 'hint dismissed');
+  try { window.localStorage.setItem('bbl:rotate-hint', '0'); } catch (error) { /* storage is optional */ }
+});
+
+await testAsync('component: deep link carries the alphabet', async () => {
+  library.setAttribute('deep-link', '');
+  library.goTo({ q: 2, r: -1, z: 0 }, 1);
+  await sleep(800);
+  keys(library, 'q');
+  await waitFor(() => library.getState().room.z === 1, 'climb for alphabet link');
+  await sleep(800);
+  assert(window.location.hash.includes('a=borges'), 'borges alphabet in the hash');
+  library.setAttribute('alphabet', 'ru');
+  await waitFor(() => library.getState().alphabet === 'ru', 'russian alphabet active');
+  await sleep(80);
+  assert(window.location.hash.includes('a=ru'), 'russian alphabet in the hash');
+  library.setAttribute('alphabet', 'borges');
+  await waitFor(() => library.getState().alphabet === 'borges', 'borges alphabet restored');
+  await sleep(80);
+});
+
+await testAsync('component: deep link restores the alphabet on mount', async () => {
+  window.location.hash = '#bbl=q=1&r=2&z=0&f=1&a=ru';
+  const linked = mount({ 'deep-link': '' });
+  await waitFor(() => linked.shadowRoot.querySelectorAll('.book').length === 640, 'linked room');
+  equal(linked.getState().alphabet, 'ru', 'restored alphabet');
+  equal(linked.shadowRoot.querySelector('[data-field="address"]').textContent, '1.2.0', 'restored room');
+  linked.destroy();
+  linked.remove();
+  window.location.hash = '';
+  await sleep(120);
+  library.setAttribute('alphabet', 'borges');
+  await sleep(80);
+});
+
+await testAsync('component: address chip is a copy button', async () => {
+  const chip = shadow.querySelector('.chip');
+  equal(chip.tagName, 'BUTTON', 'chip is a button');
+  equal(chip.dataset.action, 'copy-address', 'copy action');
 });
 
 await testAsync('component: addresses a phrase and opens it', async () => {

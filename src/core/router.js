@@ -1,5 +1,6 @@
 import { normalizeWall, sanitizeRoom } from './coords.js';
 import { clampPage } from './book.js';
+import { resolveAlphabet } from './alphabet.js';
 import { isBookAddress } from './room.js';
 
 export const HASH_PREFIX = '#bbl=';
@@ -17,6 +18,7 @@ export function encodeAddress(state) {
   params.set('r', String(state.room.r));
   params.set('z', String(state.room.z));
   params.set('f', String(normalizeWall(state.facing || 0)));
+  params.set('a', resolveAlphabet(state.alphabet));
   if (state.book) {
     params.set('w', String(state.book.address.wall + 1));
     params.set('s', String(state.book.address.shelf + 1));
@@ -40,6 +42,7 @@ export function decodeAddress(hash) {
   const state = {
     room,
     facing: readFacing(params.get('f')),
+    alphabet: resolveAlphabet(params.get('a')),
     book: null,
   };
   const wall = Number.parseInt(params.get('w'), 10);

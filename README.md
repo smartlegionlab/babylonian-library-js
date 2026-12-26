@@ -37,6 +37,8 @@ The important part is that nothing is stored. A hash of the library seed and the
 
 The result is a real library rather than a simulation of one: the same address always gives the same page, addresses can be shared, and each site that embeds the element with its own `seed` gets a different infinite collection with the same geometry.
 
+The room is readable from above as well as from inside. A live hexagon map shows the six walls, the four book walls with shelf marks, the two corridors and the current view; a shelf browser lists all 640 books as a grid; and a 2D view replaces the 3D room with the map and the shelves, which works on narrow portrait screens where a horizontal gallery does not fit.
+
 ---
 
 ## What is inside one hexagon
@@ -72,7 +74,7 @@ The geometry, the seeds and the addresses are independent of the alphabet. The s
 <babylonian-library seed="my-site" alphabet="ru"></babylonian-library>
 ```
 
-The same address in the same copy of the library holds different text under a different alphabet. A deep link does not carry the alphabet, because the alphabet is a property of the library, not of the address. The About dialog reports the symbol count and the exact number of texts for the active alphabet.
+The same address in the same copy of the library holds different text under a different alphabet. A deep link carries the alphabet as `a=borges`, `a=en` or `a=ru`, so a shared Russian page opens in Russian even when the embedding page defaults to another alphabet. The About dialog reports the symbol count and the exact number of texts for the active alphabet.
 
 The interface stays English; only the book symbols change.
 
@@ -101,13 +103,17 @@ Then open [http://localhost:8000](http://localhost:8000). Any static server work
 | Click a spine or any shelf                            | Open the nearest book                       |
 | Click a corridor wall or doorway                      | Walk through that corridor                  |
 | Click a staircase                                     | Change level                                |
+| Click a wall on the hexagon map                       | Face that wall and open its shelves         |
+| Click a corridor arrow on the map                     | Walk through that corridor                  |
+| `Map`, `Books`, `2D`                                  | Full map, shelf grid, flat 2D view          |
+| Click the address chip                                | Copy a deep link to the current position    |
 | Touch pad, lower left                                 | Turn, walk, climb, descend, pull a book     |
 | `Left` / `Right`, `PageUp` / `PageDown` in the reader | Turn pages                                  |
 | `Esc`                                                 | Close the book, modal or help               |
 
 On touch screens, swiping horizontally turns the room and the touch pad in the lower left handles turning, walking, levels and books. Tapping a corridor wall, a staircase or a shelf works as with a mouse.
 
-The address chip shows the hexagon as `q.r.z`. The minimap shows the position along the current gallery and the level. The same numbers always open the same room.
+The address chip shows the hexagon as `q.r.z`. The hexagon map in the lower right draws the current room from above: gold lines are book walls with shelf marks, broken lines with an outward arrow are corridors, and the arrow from the centre is the current view. The label under the map shows the level and the facing direction. The same numbers always open the same room.
 
 ---
 
@@ -151,8 +157,8 @@ The library works offline after the module is loaded. There is no telemetry, no 
 | `seed`      | `babylon` | Any string. Changes every book in the library. The geometry stays the same.                |
 | `alphabet`  | `borges`  | `borges` (25 symbols), `en` (36) or `ru` (43). Changes the symbols of every page.          |
 | `theme`     | `amber`   | `amber` or `blue`. The blue theme reuses the palette of the other SmartLegionLab projects. |
-| `quality`   | `high`    | `low` disables dust, grain and lamp flicker.                                               |
-| `deep-link` | off       | Keeps `location.hash` in sync with the position and the open book as `#bbl=...`.           |
+| `quality`   | `high`    | `low` disables dust, grain and lamp flicker. A coarse pointer gets `low` when the attribute is absent. |
+| `deep-link` | off       | Keeps `location.hash` in sync with the position, alphabet and open book as `#bbl=...`.     |
 | `remember`  | on        | Stores the last room and bookmarks in `localStorage`. `remember="false"` disables it.      |
 | `start`     | -         | Fixed start address in the form `q,r,z` or `q.r.z`.                                        |
 
@@ -205,10 +211,10 @@ library.openBook({ wall: 2, shelf: 4, index: 17 }, 233);
 With `deep-link`, addresses look like this:
 
 ```
-#bbl=q=12&r=-4&z=3&f=0&w=3&s=5&b=18&p=233
+#bbl=q=12&r=-4&z=3&f=0&a=borges&w=3&s=5&b=18&p=233
 ```
 
-`w`, `s`, `b` and `p` are one-based, matching the labels printed in the reader. Opening the link restores the room and the book. The router validates every field, clamps the page into range and ignores malformed hashes.
+`w`, `s`, `b` and `p` are one-based, matching the labels printed in the reader. `a` is the alphabet and defaults to `borges` when absent. Opening the link restores the room, the facing, the alphabet and the book. The router validates every field, clamps the page into range and ignores malformed hashes.
 
 The seed is not part of the hash. A link is meaningful inside a library with the same seed.
 
@@ -251,8 +257,10 @@ src/
     styles.js      the whole shadow-root stylesheet
     template.js    markup of the scene, HUD, reader and modals
     room-view.js   turns a room model into 3D wall and book nodes
+    palette.js     deterministic spine colours shared by 3D and 2D views
+    hexmap.js      the top-down hexagon map as inline SVG
+    shelves.js     the wall and shelf picker with a 32-book grid
     effects.js     dust particles and film grain
-    minimap.js     the gallery map
     component.js   the custom element and all interaction
   index.js         entry point, registration, global API
 ```
@@ -277,7 +285,7 @@ The hexagon is a regular hexagon with an apothem of 330 CSS pixels and a side of
 
 Each door wall carries a corridor opening, two staircase buttons and a mirror. Book walls carry five shelves of thirty-two spines. A spine click is handled by one delegated listener, and its seed is already part of the room model.
 
-At any level `z`, the doors are on walls `2a` and `2a + 3` where `a = z mod 3`. Walking moves the axial coordinates by the wall direction. Stairs change `z` and rebuild the room, which changes the door axis by sixty degrees. The gallery projection used by the minimap is `q` on two axes and `r` on the third, which is the coordinate that changes by exactly one per step.
+At any level `z`, the doors are on walls `2a` and `2a + 3` where `a = z mod 3`. Walking moves the axial coordinates by the wall direction. Stairs change `z` and rebuild the room, which changes the door axis by sixty degrees. The top-down map projects the six wall directions directly as screen angles, so the arrow in the map and the wall in the 3D room always point the same way. It uses the same door set as the room model and does not keep a second copy of the state.
 
 ### Rendering and effects
 
@@ -289,9 +297,9 @@ The reader fits the page to the card by measuring the page box and choosing a mo
 
 ### Storage
 
-`localStorage` holds three namespaced keys per seed: the last position, the bookmarks, and nothing else. Failures are ignored, so private browsing and blocked storage do not break navigation.
+`localStorage` holds the last position and the bookmarks per seed and alphabet, plus the preferred 3D or 2D view and the dismissed rotation hint. Failures are ignored, so private browsing and blocked storage do not break navigation.
 
-Bookmarks store the room, the facing, the book address and the page. They are limited to thirty entries and can be cleared from the bookmarks dialog.
+Bookmarks store the room, the facing, the alphabet, the book address and the page. They are limited to thirty entries and can be cleared from the bookmarks dialog.
 
 ---
 
@@ -306,15 +314,15 @@ The test suites need `python3`, `google-chrome` and `curl`, and nothing else. Th
 Expected output:
 
 ```
-core: 25/25 passed, 0 failed
-browser: 26/26 passed, 0 failed
+core: 26/26 passed, 0 failed
+browser: 36/36 passed, 0 failed
 ```
 
 The script starts a local server on port 8765, runs both pages in headless Chrome and fails when a suite reports a failing test. `PORT` and `BROWSER` can be overridden.
 
 The core suite covers hashing, symbol distribution, all three alphabets, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
 
-The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf and wall clicks, hit testing through the HUD and at the stage edges, typed coordinate jumps, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed and alphabet changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
+The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf and wall clicks, hit testing through the HUD and at the stage edges, typed coordinate jumps, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed and alphabet changes, quality switching, narrow containers, deep links with the alphabet, the `start` attribute, level changes, the hexagon map, the shelf picker, the 2D view, the refusal of a book during a transition, the coordinate edge, the rotation hint, the restored corridor view, layout dimensions, page fitting and the absence of runtime errors.
 
 Both suites print a machine-readable summary into the page, which is what the script reads from the headless DOM.
 
@@ -323,16 +331,18 @@ Both suites print a machine-readable summary into the page, which is what the sc
 ## Accessibility
 
 - The host is focusable and labelled as a region. All controls are buttons with labels, and the address, page and room changes are announced through a polite live region.
-- The 3D shelves are marked as decorative. Keyboard and screen-reader users pull books with the `Pull a book` button or the `E` key instead of tabbing through 640 spines.
+- The 3D shelves are marked as decorative. Keyboard and screen-reader users open the shelf picker with the `Books` button, choose a wall and a shelf with tabs, and tab through a grid of thirty-two named books per shelf. The `Pull a book` button and the `E` key remain the quick path.
+- The hexagon map is inline SVG. Corridors and book walls are buttons with accessible names, reachable with `Tab` and activated with `Enter` or `Space`; the full map also lists every wall as a regular button.
 - The reader traps focus, restores the previous focus on close, and announces the page number.
 - `Escape` closes the reader and dialogs. Arrow keys turn pages in the reader and turn walls in the room.
-- `prefers-reduced-motion` removes dust, grain, lamp flicker and transitions. `quality="low"` does the same regardless of the media query.
+- `prefers-reduced-motion` removes dust, grain, lamp flicker, the rotation hint animation and transitions. `quality="low"` does the same regardless of the media query.
 - Colours are warm amber on near black, with the muted text kept above 4.5:1 contrast.
 
 ## Limits and non-goals
 
 - Full-text search over the library is not implemented and cannot be implemented by enumeration: the number of texts is about 10^1,834,097. The address is the index. A text can be given an address deterministically, but that is a mapping, not a search.
 - The camera turns by walls and does not look up or down. The room is a gallery, not a free-roam game.
+- The 3D room is designed for a landscape or square container. In a narrow portrait container the camera fits the gallery width instead of cropping it, and the rotation hint offers the 2D view, which is the intended way to browse shelves on a phone held upright.
 - Collision, physics, inventory and quests are out of scope.
 - Sound is not included, because an embedded element must never autoplay audio.
 - The interface is English only. The book text uses the selected alphabet; the default is the 25-symbol Borges set, and `en` and `ru` are available.

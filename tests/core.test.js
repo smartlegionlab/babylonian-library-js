@@ -238,6 +238,7 @@ test('router: encode and decode round trip', () => {
   const state = {
     room: { q: 12, r: -4, z: 3 },
     facing: 4,
+    alphabet: 'ru',
     book: { address: { wall: 2, shelf: 4, index: 31 }, page: 233 },
   };
   const hash = encodeAddress(state);
@@ -245,7 +246,14 @@ test('router: encode and decode round trip', () => {
   const decoded = decodeAddress(hash);
   deepEqual(decoded.room, state.room, 'room');
   equal(decoded.facing, 4, 'facing');
+  equal(decoded.alphabet, 'ru', 'alphabet');
   deepEqual(decoded.book, state.book, 'book');
+});
+
+test('router: alphabet defaults and validates', () => {
+  equal(decodeAddress('#bbl=q=0&r=0&z=0&f=0').alphabet, 'borges', 'missing alphabet');
+  equal(decodeAddress('#bbl=q=0&r=0&z=0&f=0&a=ru').alphabet, 'ru', 'russian alphabet');
+  equal(decodeAddress('#bbl=q=0&r=0&z=0&f=0&a=xx').alphabet, 'borges', 'unknown alphabet');
 });
 
 test('router: room only, facing wrap and page clamp', () => {
