@@ -210,14 +210,16 @@ export class BabylonianLibraryElement extends HTMLElement {
     this._refs.stage.addEventListener('pointerleave', this._boundHandlers.pointerLeave);
     this._refs.stage.addEventListener('pointerdown', this._boundHandlers.pointerDown);
     this._refs.stage.addEventListener('pointerup', this._boundHandlers.pointerUp);
-    this._refs.pageInput.addEventListener('change', () => this._jumpToPage(this._refs.pageInput.value));
-    this._refs.pageInput.addEventListener('keydown', (event) => {
+    this._boundHandlers.pageChange = () => this._jumpToPage(this._refs.pageInput.value);
+    this._boundHandlers.pageKey = (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();
         this._jumpToPage(this._refs.pageInput.value);
         this._refs.pageInput.blur();
       }
-    });
+    };
+    this._refs.pageInput.addEventListener('change', this._boundHandlers.pageChange);
+    this._refs.pageInput.addEventListener('keydown', this._boundHandlers.pageKey);
   }
 
   _attach() {
@@ -466,6 +468,7 @@ export class BabylonianLibraryElement extends HTMLElement {
   _teleport(room, facing, animate = true) {
     const clean = sanitizeRoom(room);
     if (!clean || this._busy) return;
+    if (this._book) this._closeReader();
     this._busy = true;
     const apply = () => {
       this._location = clean;
@@ -592,6 +595,7 @@ export class BabylonianLibraryElement extends HTMLElement {
       this._emit('bbl:pageturn', { page, direction: mode });
     }
     this._refs.readerCard.setAttribute('aria-label', `Book page ${page} of ${total}`);
+    this._announce(`Page ${page} of ${total}.`);
   }
 
   _fitPage() {
@@ -1050,6 +1054,8 @@ export class BabylonianLibraryElement extends HTMLElement {
       this._refs.stage.removeEventListener('pointerleave', this._boundHandlers.pointerLeave);
       this._refs.stage.removeEventListener('pointerdown', this._boundHandlers.pointerDown);
       this._refs.stage.removeEventListener('pointerup', this._boundHandlers.pointerUp);
+      this._refs.pageInput.removeEventListener('change', this._boundHandlers.pageChange);
+      this._refs.pageInput.removeEventListener('keydown', this._boundHandlers.pageKey);
       this._bound = false;
     }
   }

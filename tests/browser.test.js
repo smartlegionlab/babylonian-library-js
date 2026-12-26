@@ -137,15 +137,60 @@ await testAsync('component: bookmarks round trip', async () => {
   await waitFor(() => shadow.querySelector('.reader').hidden === true, 'reader closed again');
 });
 
+await testAsync('component: seed changes every book', async () => {
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(750);
+  shadow.querySelector('.book[data-wall="1"][data-shelf="0"][data-index="0"]').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'seed book open');
+  const before = shadow.querySelector('[data-field="page-text"]').textContent;
+  library.setAttribute('seed', 'browser-tests-2');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'seed closed reader');
+  shadow.querySelector('.book[data-wall="1"][data-shelf="0"][data-index="0"]').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'seed book reopened');
+  const after = shadow.querySelector('[data-field="page-text"]').textContent;
+  assert(before !== after, 'different text for another seed');
+  equal(shadow.querySelectorAll('.book').length, 640, 'room rebuilt');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'seed reader closed');
+  library.setAttribute('seed', 'browser-tests');
+  await sleep(60);
+});
+
+await testAsync('component: low quality hides the grain', async () => {
+  const grain = shadow.querySelector('.grain');
+  equal(getComputedStyle(grain).display, 'none', 'grain hidden');
+  library.setAttribute('quality', 'high');
+  await sleep(80);
+  assert(getComputedStyle(grain).display !== 'none', 'grain visible');
+  library.setAttribute('quality', 'low');
+  await sleep(80);
+  equal(getComputedStyle(grain).display, 'none', 'grain hidden again');
+});
+
+await testAsync('layout: narrow container keeps spines visible', async () => {
+  library.style.width = '390px';
+  library.style.height = '480px';
+  await sleep(200);
+  const zoom = Number.parseFloat(getComputedStyle(library).getPropertyValue('--zoom'));
+  assert(zoom > 0.3 && zoom < 1.9, `narrow zoom ${zoom}`);
+  const spine = shadow.querySelector('.book[data-wall="1"]').getBoundingClientRect();
+  assert(spine.width > 2 && spine.height > 10, 'spine visible when narrow');
+  library.style.width = '';
+  library.style.height = '';
+  await sleep(150);
+});
+
 await testAsync('component: deep link follows navigation', async () => {
   library.setAttribute('deep-link', '');
   keys(library, 'q');
   await waitFor(() => library.getState().room.z === 1, 'climbed');
   await sleep(100);
   const hash = window.location.hash;
+  const state = library.getState();
   assert(hash.startsWith('#bbl='), 'hash prefix');
-  assert(hash.includes('q=1'), 'hash room');
+  assert(hash.includes(`q=${state.room.q}`) && hash.includes(`r=${state.room.r}`), 'hash room');
   assert(hash.includes('z=1'), 'hash level');
+  assert(hash.includes('f=2'), 'hash facing');
 });
 
 await testAsync('component: start attribute opens a fixed room', async () => {

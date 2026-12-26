@@ -51,7 +51,7 @@ export const STYLES = `
   isolation: isolate;
 }
 
-.stage { position: absolute; inset: 0; overflow: hidden; }
+.stage { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
 
 .scene {
   position: absolute;
@@ -301,8 +301,8 @@ export const STYLES = `
   pointer-events: none;
 }
 
-.mirror-left { left: 84px; }
-.mirror-right { right: 84px; }
+.mirror-left { left: 14px; }
+.mirror-right { right: 14px; }
 
 .vignette {
   position: absolute;
