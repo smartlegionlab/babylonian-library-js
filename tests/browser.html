@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Babylonian Library - browser tests</title>
+    <style>
+        :root { color-scheme: dark; }
+        body { margin: 0; padding: 24px; background: #0b0906; color: #e8dcc6; font: 14px/1.5 'Segoe UI', system-ui, sans-serif; }
+        h1 { font-size: 18px; margin: 0 0 8px; color: #e0a84e; }
+        #summary { margin-bottom: 14px; font-weight: 700; }
+        #summary[data-fail="0"] { color: #7ddc9a; }
+        #summary:not([data-fail="0"]) { color: #ff8a80; }
+        .results { padding-left: 20px; }
+        .results li { margin: 2px 0; }
+        .ok { color: #9fb8a2; }
+        .fail { color: #ff8a80; font-weight: 700; }
+        babylonian-library { display: block; width: 640px; height: 400px; }
+    </style>
+</head>
+<body>
+<h1>Browser tests</h1>
+<div id="summary" data-pass="0" data-fail="0" data-total="0">running</div>
+<script type="module" src="browser.test.js"></script>
+</body>
+</html>

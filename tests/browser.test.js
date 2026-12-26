@@ -1,0 +1,205 @@
+import '../src/index.js';
+import { testAsync, assert, equal, report } from './harness.js';
+
+const errors = [];
+window.addEventListener('error', (event) => errors.push(event.message));
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitFor(predicate, label, timeout = 4000) {
+  const start = performance.now();
+  while (performance.now() - start < timeout) {
+    if (predicate()) return;
+    await sleep(25);
+  }
+  throw new Error(`timeout: ${label}`);
+}
+
+function keys(element, key) {
+  element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
+}
+
+function mount(attributes = {}) {
+  const element = document.createElement('babylonian-library');
+  element.setAttribute('seed', attributes.seed || 'browser-tests');
+  element.setAttribute('quality', 'low');
+  element.setAttribute('remember', 'false');
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name === 'seed') continue;
+    element.setAttribute(name, value);
+  }
+  document.body.appendChild(element);
+  return element;
+}
+
+const library = mount();
+const shadow = library.shadowRoot;
+
+await testAsync('component: mounts full hexagon', async () => {
+  await waitFor(() => shadow.querySelectorAll('.book').length === 640, 'books rendered');
+  equal(shadow.querySelectorAll('.wall').length, 6, 'walls');
+  equal(shadow.querySelectorAll('.wall.is-door').length, 2, 'door walls');
+  equal(shadow.querySelectorAll('.wall.is-books').length, 4, 'book walls');
+  equal(shadow.querySelectorAll('.shelf').length, 20, 'shelves');
+  equal(shadow.querySelector('[data-field="address"]').textContent, '0.0.0', 'address chip');
+  equal(shadow.querySelector('[data-field="gallery"]').textContent, 'gallery east | ground level', 'gallery chip');
+  equal(library.getAttribute('role'), 'region', 'host role');
+  equal(library.getState().facing, 1, 'starts facing a book wall');
+});
+
+await testAsync('component: public api and summary', async () => {
+  const summary = library.getSummary();
+  equal(summary.booksPerRoom, 640, 'summary books');
+  equal(summary.magnitudeExponent, 1834097, 'summary exponent');
+  const state = library.getState();
+  equal(state.room.q, 0, 'state q');
+  equal(state.version, '1.0.0', 'version');
+});
+
+await testAsync('component: turning rotates three visible walls', async () => {
+  keys(library, 'd');
+  await waitFor(() => library.getState().facing === 2, 'facing turned');
+  await sleep(520);
+  equal(shadow.querySelectorAll('.wall.is-hidden').length, 3, 'hidden walls');
+  equal(shadow.querySelector('.world').style.getPropertyValue('--yaw').trim(), '60deg', 'yaw');
+});
+
+await testAsync('component: walking crosses into the next hexagon', async () => {
+  let changes = 0;
+  library.addEventListener('bbl:roomchange', () => { changes += 1; });
+  library.goTo({ q: 0, r: 0, z: 0 }, 0);
+  await waitFor(() => library.getState().facing === 0, 'facing corridor');
+  await sleep(700);
+  keys(library, 'w');
+  await waitFor(() => library.getState().room.q === 1, 'walked east');
+  await waitFor(() => shadow.querySelector('[data-field="address"]').textContent === '1.0.0', 'address updated');
+  assert(changes >= 1, 'roomchange event');
+});
+
+await testAsync('component: a book wall blocks the walk', async () => {
+  await sleep(420);
+  keys(library, 'd');
+  await waitFor(() => library.getState().facing === 1, 'facing book wall');
+  await sleep(500);
+  const before = library.getState().room;
+  keys(library, 'w');
+  await sleep(120);
+  equal(library.getState().room.q, before.q, 'did not move');
+  assert(shadow.querySelector('.toast').classList.contains('is-visible'), 'toast shown');
+});
+
+await testAsync('component: clicking a spine opens the reader', async () => {
+  const bookNode = shadow.querySelector('.book[data-wall="1"]');
+  const label = bookNode.dataset.label;
+  bookNode.click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'reader open');
+  const text = shadow.querySelector('[data-field="page-text"]').textContent;
+  equal(text.length, 3239, 'page characters plus line breaks');
+  equal(text.split('\n').length, 40, 'page lines');
+  equal(shadow.querySelector('[data-field="page-count"]').textContent, '1 / 410', 'page counter');
+  equal(shadow.querySelector('[data-field="book-title"]').textContent, `Book ${label}`, 'book title');
+  assert(shadow.querySelector('.reader-card').getAttribute('aria-label').includes('1 of 410'), 'reader label');
+});
+
+await testAsync('component: page controls render new text', async () => {
+  const first = shadow.querySelector('[data-field="page-text"]').textContent;
+  shadow.querySelector('[data-action="page-next"]').click();
+  await waitFor(() => shadow.querySelector('[data-field="page-count"]').textContent === '2 / 410', 'page 2');
+  const second = shadow.querySelector('[data-field="page-text"]').textContent;
+  assert(first !== second, 'page text changes');
+  equal(second.length, 3239, 'page 2 length');
+  shadow.querySelector('[data-field="page-input"]').value = '410';
+  shadow.querySelector('[data-field="page-input"]').dispatchEvent(new Event('change'));
+  await waitFor(() => shadow.querySelector('[data-field="page-count"]').textContent === '410 / 410', 'jump to 410');
+  assert(shadow.querySelector('[data-action="page-next"]').disabled, 'next disabled at end');
+  equal(library.getState().book.page, 410, 'state page');
+});
+
+await testAsync('component: escape closes the reader', async () => {
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'reader closed');
+  equal(library.getState().book, null, 'state book cleared');
+});
+
+await testAsync('component: bookmarks round trip', async () => {
+  shadow.querySelector('[data-action="book"]').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'reader reopened');
+  shadow.querySelector('[data-action="bookmark"]').click();
+  shadow.querySelector('[data-action="bookmarks"]').click();
+  await waitFor(() => !shadow.querySelector('[data-modal="bookmarks"]').hidden, 'bookmarks modal');
+  equal(shadow.querySelectorAll('[data-bookmark]').length, 1, 'bookmark entry');
+  shadow.querySelector('[data-action="clear-bookmarks"]').click();
+  equal(shadow.querySelectorAll('[data-bookmark]').length, 0, 'bookmarks cleared');
+  shadow.querySelector('[data-action="modal-close"]').click();
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'reader closed again');
+});
+
+await testAsync('component: deep link follows navigation', async () => {
+  library.setAttribute('deep-link', '');
+  keys(library, 'q');
+  await waitFor(() => library.getState().room.z === 1, 'climbed');
+  await sleep(100);
+  const hash = window.location.hash;
+  assert(hash.startsWith('#bbl='), 'hash prefix');
+  assert(hash.includes('q=1'), 'hash room');
+  assert(hash.includes('z=1'), 'hash level');
+});
+
+await testAsync('component: start attribute opens a fixed room', async () => {
+  const fixed = mount({ start: '3,-2,1' });
+  await waitFor(() => fixed.shadowRoot.querySelectorAll('.book').length === 640, 'fixed room');
+  equal(fixed.shadowRoot.querySelector('[data-field="address"]').textContent, '3.-2.1', 'start address');
+  equal(fixed.getState().facing, 3, 'start facing');
+  fixed.destroy();
+  fixed.remove();
+});
+
+await testAsync('component: levels rotate the gallery axis', async () => {
+  const state = library.getState();
+  assert(state.room.z === 1, 'on level 1');
+  equal(state.facing, 2, 'facing after stairs');
+  const doors = Array.from(shadow.querySelectorAll('.wall.is-door')).map((wall) => wall.dataset.wall);
+  equal(doors.sort().join(','), '2,5', 'doors on level 1');
+});
+
+await testAsync('layout: room, spines and hud have size', async () => {
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(750);
+  const shell = shadow.querySelector('.shell').getBoundingClientRect();
+  const wall = shadow.querySelector('.wall[data-wall="1"]').getBoundingClientRect();
+  const spine = shadow.querySelector('.book[data-wall="1"]').getBoundingClientRect();
+  const chip = shadow.querySelector('.chip').getBoundingClientRect();
+  assert(shell.width > 300 && shell.height > 200, 'shell size');
+  assert(wall.width > 40 && wall.height > 40, 'wall size');
+  assert(spine.width > 1 && spine.height > 10, 'spine size');
+  assert(chip.width > 60 && chip.height > 20, 'hud chip size');
+  const zoom = Number.parseFloat(getComputedStyle(library).getPropertyValue('--zoom'));
+  assert(zoom > 0.2 && zoom < 2, `zoom ${zoom}`);
+});
+
+await testAsync('layout: reader page fits the card', async () => {
+  shadow.querySelector('.book[data-wall="1"]').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'reader open for layout');
+  const card = shadow.querySelector('.reader-card').getBoundingClientRect();
+  const shell = shadow.querySelector('.shell').getBoundingClientRect();
+  const page = shadow.querySelector('.reader-page');
+  const text = shadow.querySelector('[data-field="page-text"]');
+  assert(card.top >= shell.top - 1 && card.bottom <= shell.bottom + 1, 'card inside shell');
+  assert(card.width > 200, 'card width');
+  const font = Number.parseFloat(getComputedStyle(text).fontSize);
+  assert(font >= 5 && font <= 14, `page font ${font}`);
+  assert(text.scrollWidth <= page.clientWidth + 2, 'page does not overflow horizontally');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'reader closed after layout');
+});
+
+await testAsync('component: no runtime errors', async () => {
+  equal(errors.length, 0, errors.join('; '));
+});
+
+library.destroy();
+library.remove();
+report('summary');

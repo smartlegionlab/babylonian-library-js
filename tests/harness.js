@@ -9,6 +9,15 @@ export function test(name, fn) {
   }
 }
 
+export async function testAsync(name, fn) {
+  try {
+    await fn();
+    results.push({ name, ok: true });
+  } catch (error) {
+    results.push({ name, ok: false, message: error && error.message ? error.message : String(error) });
+  }
+}
+
 export function assert(condition, message) {
   if (!condition) throw new Error(message || 'assertion failed');
 }
