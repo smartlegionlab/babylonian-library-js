@@ -36,7 +36,7 @@ The result is a real library rather than a simulation of one: the same address a
 | Characters per page | 3200 |
 | Characters per book | 1,312,000 |
 | Pages per hexagon | 262,400 |
-| Symbols | 25: 22 letters, space, comma, period |
+| Symbols | 25: 22 letters (a-v), space, comma, period |
 | Distinct texts | 25^1,312,000, about 10^1,834,097 |
 
 The corridors are opposite each other, so a level is a straight gallery. Stairs in the vestibule lead up and down, and the door axis rotates by sixty degrees per level, which connects the galleries into one three-dimensional lattice instead of parallel lines.
@@ -177,6 +177,8 @@ With `deep-link`, addresses look like this:
 
 The seed is not part of the hash. A link is meaningful inside a library with the same seed.
 
+Enable `deep-link` on one element per page. Two instances with deep links share the same hash and would navigate each other.
+
 ---
 
 ## Architecture
@@ -265,6 +267,15 @@ The browser suite mounts the element and checks the 640-spine room, turning, wal
 Both suites print a machine-readable summary into the page, which is what the script reads from the headless DOM.
 
 ---
+
+## Accessibility
+
+- The host is focusable and labelled as a region. All controls are buttons with labels, and the address, page and room changes are announced through a polite live region.
+- The 3D shelves are marked as decorative. Keyboard and screen-reader users pull books with the `Pull a book` button or the `E` key instead of tabbing through 640 spines.
+- The reader traps focus, restores the previous focus on close, and announces the page number.
+- `Escape` closes the reader and dialogs. Arrow keys turn pages in the reader and turn walls in the room.
+- `prefers-reduced-motion` removes dust, grain, lamp flicker and transitions. `quality="low"` does the same regardless of the media query.
+- Colours are warm amber on near black, with the muted text kept above 4.5:1 contrast.
 
 ## Limits and non-goals
 
