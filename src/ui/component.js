@@ -132,7 +132,7 @@ export class BabylonianLibraryElement extends HTMLElement {
   connectedCallback() {
     if (!this._ready) {
       this._ready = true;
-      this.tabIndex = 0;
+      if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
       this.setAttribute('role', 'region');
       this.setAttribute('aria-label', 'Babylonian Library');
       this._library = createLibrary({ seed: this.getAttribute('seed') || undefined });
@@ -467,7 +467,7 @@ export class BabylonianLibraryElement extends HTMLElement {
 
   _teleport(room, facing, animate = true) {
     const clean = sanitizeRoom(room);
-    if (!clean || this._busy) return;
+    if (!clean || this._busy) return false;
     if (this._book) this._closeReader();
     this._busy = true;
     const apply = () => {
@@ -493,11 +493,12 @@ export class BabylonianLibraryElement extends HTMLElement {
     if (!animate) {
       apply();
       this._busy = false;
-      return;
+      return true;
     }
     this._refs.room.classList.add('is-teleporting');
     this._refs.shade.classList.add('is-active');
     this._after(220, apply);
+    return true;
   }
 
   _randomRoom() {
@@ -512,6 +513,7 @@ export class BabylonianLibraryElement extends HTMLElement {
   }
 
   _shake() {
+    if (this._prefersReducedMotion()) return;
     this._refs.room.classList.remove('is-teleporting');
     this._refs.room.animate(
       [{ transform: 'translateZ(0)' }, { transform: 'translateZ(-26px)' }, { transform: 'translateZ(0)' }],
@@ -679,8 +681,9 @@ export class BabylonianLibraryElement extends HTMLElement {
     if (!state) return;
     this._pendingBook = state.book;
     const facing = state.book ? state.book.address.wall : state.facing;
-    if (animate) this._teleport(state.room, facing, true);
-    else {
+    if (animate) {
+      if (!this._teleport(state.room, facing, true)) this._pendingBook = null;
+    } else {
       this._location = state.room;
       this._facing = facing;
       this._render();
@@ -779,7 +782,7 @@ export class BabylonianLibraryElement extends HTMLElement {
       address: { wall: entry.wall, shelf: entry.shelf, index: entry.index },
       page: entry.page,
     };
-    this._teleport({ q: entry.q, r: entry.r, z: entry.z }, entry.facing, true);
+    if (!this._teleport({ q: entry.q, r: entry.r, z: entry.z }, entry.facing, true)) this._pendingBook = null;
   }
 
   _onClick(event) {
@@ -1008,7 +1011,7 @@ export class BabylonianLibraryElement extends HTMLElement {
   }
 
   goTo(room, facing = 0) {
-    this._teleport(room, facing, true);
+    return this._teleport(room, facing, true);
   }
 
   openBook(address, page = 1) {

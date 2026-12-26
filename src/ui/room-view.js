@@ -104,7 +104,7 @@ function buildBookWall(wall) {
   node.style.setProperty('--i', wall.index);
   node.appendChild(element('div', 'wall-plaster'));
   node.appendChild(element('div', 'wall-light'));
-  const shelves = element('div', 'shelves');
+  const shelves = element('div', 'shelves', { 'aria-hidden': 'true' });
   for (const shelf of wall.shelves) {
     shelves.appendChild(buildShelf(shelf));
   }

@@ -358,7 +358,7 @@ export const STYLES = `
 
 .hud > * { pointer-events: auto; }
 
-.hud-top { top: clamp(10px, 1.8vw, 18px); left: clamp(10px, 1.8vw, 18px); right: clamp(10px, 1.8vw, 18px); justify-content: space-between; }
+.hud-top { top: clamp(10px, 1.8vw, 18px); left: clamp(10px, 1.8vw, 18px); right: clamp(10px, 1.8vw, 18px); justify-content: space-between; flex-wrap: wrap; }
 
 .chip {
   background: var(--bbl-panel);
