@@ -29,7 +29,7 @@ import { renderHexMap } from './hexmap.js';
 import { renderShelfPicker } from './shelves.js';
 import { RoomProjection } from './projection.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 const DEFAULT_TAG = 'babylonian-library';
 const SCENE_WIDTH = 1000;
 const SCENE_HEIGHT = 640;
