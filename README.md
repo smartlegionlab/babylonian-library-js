@@ -330,14 +330,14 @@ Expected output:
 
 ```
 core: 27/27 passed, 0 failed
-browser: 40/40 passed, 0 failed
+browser: 43/43 passed, 0 failed
 ```
 
 The script starts a local server on port 8765, runs both pages in headless Chrome and fails when a suite reports a failing test. `PORT` and `BROWSER` can be overridden.
 
 The core suite covers hashing, symbol distribution, all three alphabets, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, model lookups, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
 
-The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, corridor openings, shelf and wall pickers, exact front and side book hits, projection invariants for all six facings, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed and alphabet changes, projection refresh after a seed change, quality switching, narrow containers, deep links with the alphabet, the `start` attribute, level changes, the hexagon map, the shelf picker, the 2D view, the refusal of a book during a walk, the queue during a turn, the coordinate edge, the rotation hint, the restored corridor view, layout dimensions, page fitting, the performance budget and the absence of runtime errors.
+The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, corridor openings, shelf and wall pickers, exact front and side book hits, projection invariants for all six facings, projection survival across a turn, a facing change and a resize, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed and alphabet changes, projection refresh after a seed change, quality switching, narrow containers, deep links with the alphabet, the `start` attribute, level changes, the hexagon map, the shelf picker, the 2D view, the refusal of a book during a walk, the queue during a turn, the coordinate edge, the rotation hint, the restored corridor view, layout dimensions, page fitting, the performance budget and the absence of runtime errors.
 
 Both suites print a machine-readable summary into the page, which is what the script reads from the headless DOM.
 

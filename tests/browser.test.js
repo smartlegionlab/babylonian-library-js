@@ -257,6 +257,78 @@ await testAsync('projection: a seed change rebuilds the book layouts', async () 
   await sleep(100);
 });
 
+await testAsync('projection: survives a turn', async () => {
+  await sleep(300);
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(900);
+  assert(library._projection.regions.length > 0, 'projection before the turn');
+  const beforeY = library._perspectiveY;
+  library._turn(1);
+  assert(Number.isFinite(library._perspectiveY) && library._perspectiveY > 100 && library._perspectiveY < 800,
+    'calibration survives the transition');
+  assert(Math.abs(library._perspectiveY - beforeY) < 1, 'cached calibration is reused');
+  assert(library._projection.regions.length > 0, 'projection during the turn');
+  await sleep(800);
+  const projection = library._projection;
+  assert(projection.regions.length > 0, 'projection after the turn');
+  assert(Number.isFinite(projection.perspectiveY) && projection.perspectiveY > 100 && projection.perspectiveY < 800,
+    'perspective after the turn');
+  assert(projection.intentAt(projection.width / 2, projection.height / 2), 'centre intent after the turn');
+  const facing = library.getState().facing;
+  const book = projection.regions.find((region) => region.type === 'book' && region.wall === facing);
+  assert(book, 'book on the new front wall');
+  const x = book.points.reduce((sum, point) => sum + point.x, 0) / book.points.length;
+  const y = book.points.reduce((sum, point) => sum + point.y, 0) / book.points.length;
+  const stage = shadow.querySelector('.stage').getBoundingClientRect();
+  shadow.querySelector('[data-field="hit-layer"]').dispatchEvent(new MouseEvent('click', {
+    bubbles: true, composed: true, clientX: stage.left + x, clientY: stage.top + y,
+  }));
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'turn book opened');
+  deepEqual(library.getState().book.address, {
+    wall: book.wall, shelf: book.shelf, index: book.index,
+  }, 'turn book exact');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'turn reader closed');
+});
+
+await testAsync('projection: survives a facing change', async () => {
+  await sleep(300);
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(900);
+  const beforeY = library._perspectiveY;
+  const opened = library.openBook({ wall: 2, shelf: 0, index: 0 }, 1);
+  equal(opened, true, 'book on another wall opened');
+  assert(Math.abs(library._perspectiveY - beforeY) < 1, 'calibration reused during the facing change');
+  assert(library._projection.regions.length > 0, 'projection during the facing change');
+  await sleep(800);
+  const projection = library._projection;
+  assert(projection.regions.length > 0, 'projection after the facing change');
+  assert(Number.isFinite(projection.perspectiveY) && projection.perspectiveY > 100 && projection.perspectiveY < 800,
+    'perspective after the facing change');
+  assert(projection.intentAt(projection.width / 2, projection.height / 2), 'centre intent after the facing change');
+  equal(library.getState().facing, 2, 'facing follows the book wall');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'facing reader closed');
+});
+
+await testAsync('projection: recalibrates on resize', async () => {
+  await sleep(300);
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(900);
+  library.style.width = '500px';
+  library.style.height = '500px';
+  await sleep(300);
+  const projection = library._projection;
+  assert(projection.regions.length > 0, 'projection after resize');
+  assert(Number.isFinite(projection.perspectiveY) && projection.perspectiveY > 100 && projection.perspectiveY < 800,
+    'perspective after resize');
+  assert(projection.intentAt(projection.width / 2, projection.height / 2), 'centre intent after resize');
+  library.style.width = '';
+  library.style.height = '';
+  await sleep(300);
+  assert(library._projection.regions.length > 0, 'projection after restoring the size');
+});
+
 await testAsync('performance: room build and projection stay in budget', async () => {
   const { buildRoom } = await import('../src/ui/room-view.js');
   const projection = library._projection;

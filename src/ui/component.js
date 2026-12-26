@@ -33,6 +33,7 @@ export const VERSION = '1.3.0';
 const DEFAULT_TAG = 'babylonian-library';
 const SCENE_WIDTH = 1000;
 const SCENE_HEIGHT = 640;
+const DEFAULT_PERSPECTIVE_Y = 342.109;
 
 function randomBetween(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
@@ -78,6 +79,7 @@ export class BabylonianLibraryElement extends HTMLElement {
     this._shelfShelf = 0;
     this._projection = null;
     this._zoomValue = 1;
+    this._perspectiveY = 0;
     this._hoverAddress = null;
     this._pendingIntent = null;
     this._busyKind = null;
@@ -329,26 +331,31 @@ export class BabylonianLibraryElement extends HTMLElement {
     const scale = Math.max(0.32, Math.min(1.85, fit));
     this._zoomValue = scale;
     this.style.setProperty('--zoom', scale.toFixed(3));
+    this._calibratePerspective();
     this._updateProjection();
+  }
+
+  _calibratePerspective() {
+    if (this._busy) return;
+    const stage = this._refs.stage.getBoundingClientRect();
+    if (!stage.width || !stage.height) return;
+    const front = this._refs.room.querySelector(`.wall[data-wall="${this._facing}"]`);
+    if (!front) return;
+    const rect = front.getBoundingClientRect();
+    if (!(rect.height > 0) || rect.height >= stage.height * 4) return;
+    const value = (rect.top + rect.height / 2 - (stage.top + stage.height / 2)) / this._zoomValue + 320;
+    if (Number.isFinite(value) && value > 100 && value < 800) this._perspectiveY = value;
   }
 
   _updateProjection() {
     if (!this._room || !this._refs.hitLayer) return;
     const stage = this._refs.stage.getBoundingClientRect();
     if (!stage.width || !stage.height) return;
-    let perspectiveY = 281.6;
-    const front = this._refs.room.querySelector(`.wall[data-wall="${this._facing}"]`);
-    if (front) {
-      const rect = front.getBoundingClientRect();
-      if (rect.height > 0) {
-        perspectiveY = (rect.top + rect.height / 2 - (stage.top + stage.height / 2)) / this._zoomValue + 320;
-      }
-    }
     this._projection = new RoomProjection({
       width: stage.width,
       height: stage.height,
       zoom: this._zoomValue,
-      perspectiveY,
+      perspectiveY: this._perspectiveY || DEFAULT_PERSPECTIVE_Y,
     });
     this._projection.update(this._room, this._facing);
   }
