@@ -127,6 +127,42 @@ await testAsync('component: clicking a shelf opens its nearest book', async () =
   assert(shadow.querySelector('[data-field="book-title"]').textContent.startsWith('Book W'), 'shelf pick title');
   keys(library, 'Escape');
   await waitFor(() => shadow.querySelector('.reader').hidden === true, 'shelf reader closed');
+  shadow.querySelector('.wall.is-books .wall-plaster').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'wall book open');
+  assert(shadow.querySelector('[data-field="book-title"]').textContent.startsWith('Book W'), 'wall pick title');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'wall reader closed');
+});
+
+await testAsync('component: hit testing opens books on front and side walls', async () => {
+  await sleep(400);
+  library.goTo({ q: 0, r: 0, z: 0 }, 1);
+  await sleep(1000);
+  const front = shadow.querySelector('.book[data-wall="1"]');
+  const frontRect = front.getBoundingClientRect();
+  const frontX = frontRect.left + frontRect.width / 2;
+  const frontY = frontRect.top + frontRect.height / 2;
+  const frontTarget = shadow.elementFromPoint(frontX, frontY);
+  assert(frontTarget && frontTarget.closest('.book'), `front spine is hit-testable: ${frontTarget ? frontTarget.className : 'null'} at ${Math.round(frontX)},${Math.round(frontY)} rect ${Math.round(frontRect.left)},${Math.round(frontRect.top)},${Math.round(frontRect.width)},${Math.round(frontRect.height)} facing ${library.getState().facing}`);
+  frontTarget.dispatchEvent(new MouseEvent('click', {
+    bubbles: true, composed: true, clientX: frontX, clientY: frontY,
+  }));
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'front hit opens reader');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'front hit reader closed');
+  library.goTo({ q: 0, r: 0, z: 0 }, 0);
+  await sleep(1000);
+  const shell = shadow.querySelector('.shell').getBoundingClientRect();
+  const sideX = shell.left + 30;
+  const sideY = shell.top + shell.height / 2;
+  const sideTarget = shadow.elementFromPoint(sideX, sideY);
+  assert(sideTarget, 'side target exists');
+  sideTarget.dispatchEvent(new MouseEvent('click', {
+    bubbles: true, composed: true, clientX: sideX, clientY: sideY,
+  }));
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'side hit opens reader');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'side hit reader closed');
 });
 
 await testAsync('component: clicking a spine opens the reader', async () => {

@@ -42,13 +42,15 @@ function buildBook(book) {
     'data-index': book.index,
     'data-label': bookLabel(book),
   });
-  if (book.band) node.classList.add('has-band');
-  if (book.lean) node.classList.add('is-leaning');
+  const spine = element('span', 'spine');
+  if (book.band) spine.classList.add('has-band');
+  if (book.lean) spine.classList.add('is-leaning');
   node.style.setProperty('--w', `${book.width.toFixed(2)}px`);
   node.style.setProperty('--h', `${book.height.toFixed(2)}px`);
   node.style.setProperty('--c1', first);
   node.style.setProperty('--c2', middle);
   node.style.setProperty('--c3', last);
+  node.appendChild(spine);
   return node;
 }
 

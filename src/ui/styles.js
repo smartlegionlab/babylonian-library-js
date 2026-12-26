@@ -166,6 +166,36 @@ export const STYLES = `
   flex: 0 0 auto;
   width: var(--w);
   height: var(--h);
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+.book::before {
+  content: '';
+  position: absolute;
+  inset: -5px -1px -2px;
+  border-radius: 2px;
+}
+
+.book::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 150%;
+  height: 12px;
+  transform: translateX(-50%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.65), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.book:hover::after { opacity: 1; }
+
+.spine {
+  position: absolute;
+  inset: 0;
   border-radius: 1px 1px 0 0;
   background: linear-gradient(90deg, var(--c1) 0%, var(--c2) 46%, var(--c3) 100%);
   box-shadow:
@@ -173,11 +203,24 @@ export const STYLES = `
     inset 2px 0 1px rgba(255, 236, 200, 0.08),
     0 2px 3px rgba(0, 0, 0, 0.4);
   transform-style: preserve-3d;
-  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
-  cursor: pointer;
+  transform-origin: 50% 100%;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1), filter 0.2s ease, box-shadow 0.2s ease;
 }
 
-.book::after {
+.spine::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 0;
+  height: 3px;
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(180deg, #e9dcc0, #bda57f);
+  opacity: 0.28;
+  transition: opacity 0.2s ease;
+}
+
+.spine::after {
   content: '';
   position: absolute;
   left: 2px;
@@ -189,17 +232,24 @@ export const STYLES = `
   opacity: 0;
 }
 
-.book.has-band::after { opacity: 1; }
+.spine.has-band::after { opacity: 1; }
 
-.book:hover {
-  transform: translateZ(16px) translateY(-3px);
-  filter: brightness(1.4) saturate(1.05);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6), 0 0 18px rgba(224, 168, 78, 0.32);
-  z-index: 3;
+.book:hover .spine {
+  transform: translateZ(26px) translateY(-3px) rotateX(-6deg) rotateY(-2deg);
+  filter: brightness(1.35) saturate(1.06);
+  box-shadow:
+    0 20px 30px rgba(0, 0, 0, 0.62),
+    0 0 22px rgba(224, 168, 78, 0.28),
+    inset 0 1px 0 rgba(255, 240, 200, 0.4);
 }
 
-.book.is-leaning { transform: rotateZ(-4deg); transform-origin: 50% 100%; }
-.book.is-leaning:hover { transform: rotateZ(-4deg) translateZ(16px) translateY(-3px); }
+.book:hover .spine::before { opacity: 0.95; }
+
+.spine.is-leaning { transform: rotateZ(-4deg); }
+
+.book:hover .spine.is-leaning {
+  transform: rotateZ(-4deg) translateZ(26px) translateY(-3px) rotateX(-6deg) rotateY(-2deg);
+}
 
 .doorway {
   appearance: none;
@@ -356,7 +406,6 @@ export const STYLES = `
   pointer-events: none;
 }
 
-.hud > * { pointer-events: auto; }
 
 .hud-top { top: clamp(10px, 1.8vw, 18px); left: clamp(10px, 1.8vw, 18px); right: clamp(10px, 1.8vw, 18px); justify-content: space-between; flex-wrap: wrap; }
 
@@ -389,7 +438,9 @@ export const STYLES = `
 
 .chip-sub { display: block; font-size: 10px; color: var(--bbl-muted); margin-top: 1px; }
 
-.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; pointer-events: none; }
+
+.actions .btn { pointer-events: auto; }
 
 .btn {
   appearance: none;
@@ -448,6 +499,7 @@ export const STYLES = `
 
 .pad {
   display: none;
+  pointer-events: none;
   grid-template-columns: repeat(3, 34px);
   grid-auto-rows: 32px;
   gap: 5px;
@@ -461,6 +513,7 @@ export const STYLES = `
 
 .pad-btn {
   appearance: none;
+  pointer-events: auto;
   padding: 0;
   border: 1px solid var(--bbl-line);
   border-radius: 8px;

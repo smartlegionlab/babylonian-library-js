@@ -21,7 +21,7 @@ No framework, no build step, no package manager, no external fonts, no images, n
 
 ## Demo
 
-- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/projects/babylonian-library-js.html) - live after the first GitHub Pages deployment
+- Live demo: [https://smartlegionlab.github.io/projects/babylonian-library-js.html](https://smartlegionlab.github.io/projects/babylonian-library-js.html) - live after the first GitHub Pages deployment
 - Author site: [smartlegionlab.github.io](https://smartlegionlab.github.io)
 - Source and releases: [github.com/smartlegionlab/babylonian-library-js](https://github.com/smartlegionlab/babylonian-library-js)
 
@@ -41,18 +41,18 @@ The result is a real library rather than a simulation of one: the same address a
 
 ## What is inside one hexagon
 
-| Property | Value |
-| --- | --- |
-| Walls | 6, of which 4 hold books and 2 are corridors |
-| Shelves per wall | 5 |
-| Books per shelf | 32 |
-| Books per hexagon | 640 |
-| Pages per book | 410 |
-| Characters per page | 3200 |
-| Characters per book | 1,312,000 |
-| Pages per hexagon | 262,400 |
-| Symbols | 25: 22 letters (a-v), space, comma, period |
-| Distinct texts | 25^1,312,000, about 10^1,834,097 |
+| Property            | Value                                        |
+|---------------------|----------------------------------------------|
+| Walls               | 6, of which 4 hold books and 2 are corridors |
+| Shelves per wall    | 5                                            |
+| Books per shelf     | 32                                           |
+| Books per hexagon   | 640                                          |
+| Pages per book      | 410                                          |
+| Characters per page | 3200                                         |
+| Characters per book | 1,312,000                                    |
+| Pages per hexagon   | 262,400                                      |
+| Symbols             | 25: 22 letters (a-v), space, comma, period   |
+| Distinct texts      | 25^1,312,000, about 10^1,834,097             |
 
 The corridors are opposite each other, so a level is a straight gallery. Stairs in the vestibule lead up and down, and the door axis rotates by sixty degrees per level, which connects the galleries into one three-dimensional lattice instead of parallel lines.
 
@@ -72,20 +72,20 @@ Then open [http://localhost:8000](http://localhost:8000). Any static server work
 
 ### Controls
 
-| Input | Action |
-| --- | --- |
-| `A` / `Left`, `D` / `Right` | Turn by one wall |
-| `W` / `Up` | Walk through the door ahead |
-| `S` / `Down` | Walk back through the opposite door |
-| `Q` / `PageUp` | Climb one level |
-| `Z` / `PageDown` | Descend one level |
-| `E` | Pull a random book from the current hexagon |
-| Click a spine or any shelf | Open the nearest book |
-| Click a corridor wall or doorway | Walk through that corridor |
-| Click a staircase | Change level |
-| Touch pad, lower left | Turn, walk, climb, descend, pull a book |
-| `Left` / `Right`, `PageUp` / `PageDown` in the reader | Turn pages |
-| `Esc` | Close the book, modal or help |
+| Input                                                 | Action                                      |
+|-------------------------------------------------------|---------------------------------------------|
+| `A` / `Left`, `D` / `Right`                           | Turn by one wall                            |
+| `W` / `Up`                                            | Walk through the door ahead                 |
+| `S` / `Down`                                          | Walk back through the opposite door         |
+| `Q` / `PageUp`                                        | Climb one level                             |
+| `Z` / `PageDown`                                      | Descend one level                           |
+| `E`                                                   | Pull a random book from the current hexagon |
+| Click a spine or any shelf                            | Open the nearest book                       |
+| Click a corridor wall or doorway                      | Walk through that corridor                  |
+| Click a staircase                                     | Change level                                |
+| Touch pad, lower left                                 | Turn, walk, climb, descend, pull a book     |
+| `Left` / `Right`, `PageUp` / `PageDown` in the reader | Turn pages                                  |
+| `Esc`                                                 | Close the book, modal or help               |
 
 On touch screens, swiping horizontally turns the room and the touch pad in the lower left handles turning, walking, levels and books. Tapping a corridor wall, a staircase or a shelf works as with a mouse.
 
@@ -128,26 +128,26 @@ The library works offline after the module is loaded. There is no telemetry, no 
 
 ### Attributes
 
-| Attribute | Default | Meaning |
-| --- | --- | --- |
-| `seed` | `babylon` | Any string. Changes every book in the library. The geometry stays the same. |
-| `theme` | `amber` | `amber` or `blue`. The blue theme reuses the palette of the other SmartLegionLab projects. |
-| `quality` | `high` | `low` disables dust, grain and lamp flicker. |
-| `deep-link` | off | Keeps `location.hash` in sync with the position and the open book as `#bbl=...`. |
-| `remember` | on | Stores the last room and bookmarks in `localStorage`. `remember="false"` disables it. |
-| `start` | - | Fixed start address in the form `q,r,z` or `q.r.z`. |
+| Attribute   | Default   | Meaning                                                                                    |
+|-------------|-----------|--------------------------------------------------------------------------------------------|
+| `seed`      | `babylon` | Any string. Changes every book in the library. The geometry stays the same.                |
+| `theme`     | `amber`   | `amber` or `blue`. The blue theme reuses the palette of the other SmartLegionLab projects. |
+| `quality`   | `high`    | `low` disables dust, grain and lamp flicker.                                               |
+| `deep-link` | off       | Keeps `location.hash` in sync with the position and the open book as `#bbl=...`.           |
+| `remember`  | on        | Stores the last room and bookmarks in `localStorage`. `remember="false"` disables it.      |
+| `start`     | -         | Fixed start address in the form `q,r,z` or `q.r.z`.                                        |
 
 ### Events
 
 All events bubble from the element.
 
-| Event | Detail |
-| --- | --- |
-| `bbl:roomchange` | `{ room, facing, book, seed, version }` |
-| `bbl:bookopen` | Same state plus `title`, for example `W2 S4 B17` |
-| `bbl:bookclose` | Current state |
-| `bbl:pageturn` | `{ page, direction }` |
-| `bbl:bookmark` | The stored bookmark entry |
+| Event            | Detail                                           |
+|------------------|--------------------------------------------------|
+| `bbl:roomchange` | `{ room, facing, book, seed, version }`          |
+| `bbl:bookopen`   | Same state plus `title`, for example `W2 S4 B17` |
+| `bbl:bookclose`  | Current state                                    |
+| `bbl:pageturn`   | `{ page, direction }`                            |
+| `bbl:bookmark`   | The stored bookmark entry                        |
 
 ```js
 const library = document.querySelector('babylonian-library');
@@ -159,16 +159,16 @@ library.addEventListener('bbl:bookopen', (event) => {
 
 ### JavaScript API
 
-| Member | Description |
-| --- | --- |
-| `goTo(room, facing)` | Travel to `{ q, r, z }`, optionally facing a given wall. |
-| `openBook(address, page)` | Open `{ wall, shelf, index }` at a page from 1 to 410. |
-| `randomBook()` | Pull a random book from the current room. |
-| `randomRoom()` | Travel to a random hexagon. |
-| `getState()` | Current room, facing and open book. |
-| `getSummary()` | The Borges numbers used by this build. |
-| `destroy()` | Stop observers, timers and effects. Call before removing the element if you keep a reference. |
-| `seed` | Read-only raw seed of the library. |
+| Member                    | Description                                                                                   |
+|---------------------------|-----------------------------------------------------------------------------------------------|
+| `goTo(room, facing)`      | Travel to `{ q, r, z }`, optionally facing a given wall.                                      |
+| `openBook(address, page)` | Open `{ wall, shelf, index }` at a page from 1 to 410.                                        |
+| `randomBook()`            | Pull a random book from the current room.                                                     |
+| `randomRoom()`            | Travel to a random hexagon.                                                                   |
+| `getState()`              | Current room, facing and open book.                                                           |
+| `getSummary()`            | The Borges numbers used by this build.                                                        |
+| `destroy()`               | Stop observers, timers and effects. Call before removing the element if you keep a reference. |
+| `seed`                    | Read-only raw seed of the library.                                                            |
 
 A minimal programmatic use:
 
@@ -288,14 +288,14 @@ Expected output:
 
 ```
 core: 24/24 passed, 0 failed
-browser: 23/23 passed, 0 failed
+browser: 24/24 passed, 0 failed
 ```
 
 The script starts a local server on port 8765, runs both pages in headless Chrome and fails when a suite reports a failing test. `PORT` and `BROWSER` can be overridden.
 
 The core suite covers hashing, symbol distribution, alphabet size, page length, line width, random access against streaming order, page clamping, door geometry, neighbour round trips, gallery projection, room invariants, book determinism, address validation, router round trips, phrase addresses and the Borges totals.
 
-The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf clicks, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
+The browser suite mounts the element and checks the 640-spine room, turning, walking, walls blocking the walk, side doorway clicks, shelf and wall clicks, hit testing through the HUD and at the stage edges, the touch pad, the reader, page controls, bookmark toggling and removal, phrase addresses, about links, seed changes, quality switching, narrow containers, deep links, the `start` attribute, level changes, layout dimensions, page fitting and the absence of runtime errors.
 
 Both suites print a machine-readable summary into the page, which is what the script reads from the headless DOM.
 
@@ -335,7 +335,7 @@ The sibling projects in this account implement neural networks from scratch. Thi
 - GitHub: [@smartlegionlab](https://github.com/smartlegionlab)
 - Site: [smartlegionlab.github.io](https://smartlegionlab.github.io)
 - Repository: [babylonian-library-js](https://github.com/smartlegionlab/babylonian-library-js)
-- Live demo: [smartlegionlab.github.io/babylonian-library-js](https://smartlegionlab.github.io/projects/babylonian-library-js.html)
+- Live demo: [https://smartlegionlab.github.io/projects/babylonian-library-js.html](https://smartlegionlab.github.io/projects/babylonian-library-js.html)
 
 ---
 

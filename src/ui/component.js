@@ -450,14 +450,17 @@ export class BabylonianLibraryElement extends HTMLElement {
     this._walk(1);
   }
 
-  _openNearestBook(shelfNode, clientX) {
-    const books = Array.from(shelfNode.querySelectorAll('.book'));
+  _openNearestBookIn(container, clientX, clientY) {
+    const books = Array.from(container.querySelectorAll('.book'));
     if (!books.length) return;
     let best = books[0];
     let bestDistance = Infinity;
     for (const book of books) {
       const rect = book.getBoundingClientRect();
-      const distance = Math.abs(rect.left + rect.width / 2 - clientX);
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const dx = rect.left + rect.width / 2 - clientX;
+      const dy = rect.top + rect.height / 2 - clientY;
+      const distance = dx * dx + dy * dy;
       if (distance < bestDistance) {
         bestDistance = distance;
         best = book;
@@ -957,11 +960,21 @@ export class BabylonianLibraryElement extends HTMLElement {
     }
     const shelfNode = event.target.closest('.shelf');
     if (shelfNode && this._refs.room.contains(shelfNode)) {
-      this._openNearestBook(shelfNode, event.clientX);
+      this._openNearestBookIn(shelfNode, event.clientX, event.clientY);
+      return;
+    }
+    const booksWall = event.target.closest('.wall.is-books');
+    if (booksWall && this._refs.room.contains(booksWall)) {
+      this._openNearestBookIn(booksWall, event.clientX, event.clientY);
       return;
     }
     const actionNode = event.target.closest('[data-action]');
     if (!actionNode) {
+      if (this._refs.stage.contains(event.target)) {
+        this.focus({ preventScroll: true });
+        this._openNearestBookIn(this._refs.room, event.clientX, event.clientY);
+        return;
+      }
       this.focus();
       return;
     }
