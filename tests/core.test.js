@@ -29,6 +29,7 @@ import {
   roomKey,
   sample,
   sanitizeRoom,
+  textAddress,
   totalTextExponent,
   totalTextsFormula,
   unit,
@@ -278,6 +279,25 @@ test('library: summary matches borges numbers', () => {
   equal(summary.pagesPerBook, 410, 'pages');
   equal(summary.charactersPerBook, 1312000, 'characters');
   equal(summary.pagesPerRoom, 262400, 'pages per room');
+});
+
+test('address: every phrase gets a deterministic home', () => {
+  const phrase = textAddress('the library is infinite');
+  const padded = textAddress('   the library is infinite   ');
+  deepEqual(phrase, padded, 'trimmed and deterministic');
+  equal(phrase.text, 'the library is infinite', 'stored phrase');
+  equal(phrase.key, padded.key, 'stable key');
+  notEqual(phrase.key, textAddress('a different phrase').key, 'different phrases');
+  assert(phrase.page >= 1 && phrase.page <= PAGES_PER_BOOK, 'page range');
+  assert(phrase.address.wall >= 0 && phrase.address.wall < WALL_COUNT, 'wall range');
+  assert(!doorWalls(phrase.room.z).includes(phrase.address.wall), 'book wall, not corridor');
+  assert(phrase.address.shelf >= 0 && phrase.address.shelf < SHELF_COUNT, 'shelf range');
+  assert(phrase.address.index >= 0 && phrase.address.index < BOOKS_PER_SHELF, 'book range');
+  assert(Math.abs(phrase.room.q) <= 1000 && Math.abs(phrase.room.r) <= 1000, 'room range');
+  assert(Math.abs(phrase.room.z) <= 9, 'level range');
+  equal(textAddress(''), null, 'empty rejected');
+  equal(textAddress('   '), null, 'blank rejected');
+  equal(textAddress(null), null, 'null rejected');
 });
 
 test('library: separate seeds give separate books', () => {

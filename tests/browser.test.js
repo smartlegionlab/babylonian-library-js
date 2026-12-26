@@ -1,5 +1,6 @@
 import '../src/index.js';
-import { testAsync, assert, equal, report } from './harness.js';
+import { testAsync, assert, equal, deepEqual, report } from './harness.js';
+import { textAddress } from '../src/core/index.js';
 
 const errors = [];
 window.addEventListener('error', (event) => errors.push(event.message));
@@ -90,6 +91,44 @@ await testAsync('component: a book wall blocks the walk', async () => {
   assert(shadow.querySelector('.toast').classList.contains('is-visible'), 'toast shown');
 });
 
+await testAsync('component: touch pad turns, walks and pulls books', async () => {
+  library.goTo({ q: 0, r: 0, z: 0 }, 0);
+  await sleep(750);
+  shadow.querySelector('[data-action="turn-left"]').click();
+  await waitFor(() => library.getState().facing === 5, 'pad turn left');
+  await sleep(500);
+  shadow.querySelector('[data-action="turn-right"]').click();
+  await waitFor(() => library.getState().facing === 0, 'pad turn right');
+  await sleep(500);
+  shadow.querySelector('[data-action="walk"]').click();
+  await waitFor(() => library.getState().room.q === 1, 'pad walk');
+  await sleep(450);
+  shadow.querySelector('[data-action="book"]').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'pad book');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'pad reader closed');
+});
+
+await testAsync('component: clicking a side doorway walks through it', async () => {
+  library.goTo({ q: 1, r: 0, z: 0 }, 1);
+  await sleep(750);
+  equal(shadow.querySelectorAll('.wall[data-action="walk"]').length, 2, 'two clickable door walls');
+  shadow.querySelector('.wall[data-wall="0"]').click();
+  await waitFor(() => library.getState().room.q === 2, 'walked through the side door');
+  await sleep(450);
+  equal(shadow.querySelector('.reader').hidden, true, 'no reader from a door');
+});
+
+await testAsync('component: clicking a shelf opens its nearest book', async () => {
+  library.goTo({ q: 2, r: 0, z: 0 }, 1);
+  await sleep(750);
+  shadow.querySelector('.shelf').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'shelf book open');
+  assert(shadow.querySelector('[data-field="book-title"]').textContent.startsWith('Book W'), 'shelf pick title');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'shelf reader closed');
+});
+
 await testAsync('component: clicking a spine opens the reader', async () => {
   const bookNode = shadow.querySelector('.book[data-wall="1"]');
   const label = bookNode.dataset.label;
@@ -123,18 +162,37 @@ await testAsync('component: escape closes the reader', async () => {
   equal(library.getState().book, null, 'state book cleared');
 });
 
-await testAsync('component: bookmarks round trip', async () => {
+await testAsync('component: bookmark toggles and removal', async () => {
   shadow.querySelector('[data-action="book"]').click();
   await waitFor(() => shadow.querySelector('.reader').hidden === false, 'reader reopened');
-  shadow.querySelector('[data-action="bookmark"]').click();
+  const button = shadow.querySelector('[data-action="bookmark"]');
+  button.click();
+  await waitFor(() => button.textContent === 'Remove bookmark', 'bookmark active');
+  equal(button.dataset.active, 'true', 'active flag');
+  button.click();
+  await waitFor(() => button.textContent === 'Bookmark', 'bookmark removed by toggle');
+  equal(shadow.querySelectorAll('[data-bookmark]').length, 0, 'nothing stored');
+  button.click();
+  await waitFor(() => button.textContent === 'Remove bookmark', 'bookmark active again');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'reader closed before bookmarks');
   shadow.querySelector('[data-action="bookmarks"]').click();
   await waitFor(() => !shadow.querySelector('[data-modal="bookmarks"]').hidden, 'bookmarks modal');
-  equal(shadow.querySelectorAll('[data-bookmark]').length, 1, 'bookmark entry');
+  equal(shadow.querySelectorAll('[data-bookmark]').length, 1, 'one stored bookmark');
+  shadow.querySelector('[data-remove-bookmark="0"]').click();
+  await waitFor(() => shadow.querySelectorAll('[data-bookmark]').length === 0, 'single bookmark removed');
+  shadow.querySelector('[data-action="modal-close"]').click();
+  await waitFor(() => shadow.querySelector('[data-modal="bookmarks"]').hidden, 'modal closed before book');
+  shadow.querySelector('[data-action="book"]').click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'reader for clear all');
+  shadow.querySelector('[data-action="bookmark"]').click();
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'reader closed after clear setup');
+  shadow.querySelector('[data-action="bookmarks"]').click();
+  await waitFor(() => !shadow.querySelector('[data-modal="bookmarks"]').hidden, 'bookmarks modal again');
   shadow.querySelector('[data-action="clear-bookmarks"]').click();
   equal(shadow.querySelectorAll('[data-bookmark]').length, 0, 'bookmarks cleared');
   shadow.querySelector('[data-action="modal-close"]').click();
-  keys(library, 'Escape');
-  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'reader closed again');
 });
 
 await testAsync('component: seed changes every book', async () => {
@@ -208,6 +266,30 @@ await testAsync('component: levels rotate the gallery axis', async () => {
   equal(state.facing, 2, 'facing after stairs');
   const doors = Array.from(shadow.querySelectorAll('.wall.is-door')).map((wall) => wall.dataset.wall);
   equal(doors.sort().join(','), '2,5', 'doors on level 1');
+});
+
+await testAsync('component: addresses a phrase and opens it', async () => {
+  await sleep(600);
+  const phrase = 'the library is infinite';
+  const expected = textAddress(phrase);
+  shadow.querySelector('[data-action="about"]').click();
+  await waitFor(() => !shadow.querySelector('[data-modal="about"]').hidden, 'about modal');
+  const input = shadow.querySelector('[data-field="text-input"]');
+  input.value = phrase;
+  shadow.querySelector('[data-action="address-text"]').click();
+  const result = shadow.querySelector('[data-field="text-result"]').textContent;
+  assert(result.includes(`hex ${expected.room.q}.${expected.room.r}.${expected.room.z}`), 'phrase address text');
+  assert(result.includes(`page ${expected.page}`), 'phrase page text');
+  const openButton = shadow.querySelector('[data-action="open-text-address"]');
+  assert(!openButton.hidden, 'open phrase page button');
+  openButton.click();
+  await waitFor(() => shadow.querySelector('.reader').hidden === false, 'phrase reader open');
+  const state = library.getState();
+  deepEqual(state.room, expected.room, 'phrase room');
+  deepEqual(state.book.address, expected.address, 'phrase book');
+  equal(state.book.page, expected.page, 'phrase page');
+  keys(library, 'Escape');
+  await waitFor(() => shadow.querySelector('.reader').hidden === true, 'phrase reader closed');
 });
 
 await testAsync('layout: room, spines and hud have size', async () => {
