@@ -56,7 +56,7 @@ await testAsync('component: public api and summary', async () => {
   equal(summary.magnitudeExponent, 1834097, 'summary exponent');
   const state = library.getState();
   equal(state.room.q, 0, 'state q');
-  equal(state.version, '1.1.0', 'version');
+  equal(state.version, '1.1.1', 'version');
 });
 
 await testAsync('component: turning rotates three visible walls', async () => {
@@ -339,7 +339,7 @@ await testAsync('component: about exposes repository, site and version', async (
   const links = Array.from(shadow.querySelectorAll('[data-modal="about"] a'));
   assert(links.some((link) => link.href.includes('github.com/smartlegionlab/babylonian-library-js')), 'repository link');
   assert(links.some((link) => link.href.includes('smartlegionlab.github.io')), 'site link');
-  equal(shadow.querySelector('[data-field="about-version"]').textContent, '1.1.0', 'version label');
+  equal(shadow.querySelector('[data-field="about-version"]').textContent, '1.1.1', 'version label');
   shadow.querySelector('[data-action="modal-close"]').click();
   await waitFor(() => shadow.querySelector('[data-modal="about"]').hidden, 'about closed');
 });
