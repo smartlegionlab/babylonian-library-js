@@ -10,11 +10,10 @@ export const STYLES = `
   --bbl-line: rgba(224, 168, 78, 0.24);
   --bbl-danger: #ff8a72;
   --bbl-ok: #86d6a0;
-  --apothem: 430px;
-  --wall-w: 497px;
+  --apothem: 330px;
+  --wall-w: 381px;
   --room-h: 440px;
   --perspective: 520px;
-  --camera-offset: 100px;
   --zoom: 1;
   display: block;
   position: relative;
@@ -71,7 +70,7 @@ export const STYLES = `
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: translateZ(calc(var(--perspective) + var(--camera-offset))) rotateY(var(--yaw, 180deg));
+  transform: translateZ(var(--perspective)) rotateY(var(--yaw, 180deg));
   transition: transform 0.42s cubic-bezier(0.34, 0.8, 0.32, 1);
 }
 
