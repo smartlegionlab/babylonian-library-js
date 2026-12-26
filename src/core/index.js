@@ -1,3 +1,4 @@
+export * from './address.js';
 export * from './alphabet.js';
 export * from './book.js';
 export * from './coords.js';

@@ -61,7 +61,11 @@ function buildShelf(shelf) {
 }
 
 function buildDoorWall(wall) {
-  const node = element('div', 'wall is-door', { 'data-wall': wall.index, 'data-kind': 'door' });
+  const node = element('div', 'wall is-door', {
+    'data-wall': wall.index,
+    'data-kind': 'door',
+    'data-action': 'walk',
+  });
   node.style.setProperty('--i', wall.index);
   node.appendChild(element('div', 'wall-plaster'));
   node.appendChild(element('div', 'wall-light'));

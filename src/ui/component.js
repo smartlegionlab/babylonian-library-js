@@ -19,6 +19,7 @@ import {
   oppositeWall,
   pageLines,
   sanitizeRoom,
+  textAddress,
   totalTextsFormula,
   totalTextsPower,
   createLibrary,
@@ -104,12 +105,17 @@ export class BabylonianLibraryElement extends HTMLElement {
       pageCount: byField('page-count'),
       prev: this._shadow.querySelector('[data-action="page-prev"]'),
       next: this._shadow.querySelector('[data-action="page-next"]'),
+      bookmarkButton: this._shadow.querySelector('[data-action="bookmark"]'),
       bookmarkList: byField('bookmark-list'),
       bookmarksEmpty: byField('bookmarks-empty'),
       aboutRoomPages: byField('about-room-pages'),
       aboutTexts: byField('about-texts'),
       aboutMagnitude: byField('about-magnitude'),
       aboutSeed: byField('about-seed'),
+      aboutVersion: byField('about-version'),
+      textInput: byField('text-input'),
+      textResult: byField('text-result'),
+      openTextAddress: this._shadow.querySelector('[data-action="open-text-address"]'),
     };
   }
 
@@ -220,6 +226,13 @@ export class BabylonianLibraryElement extends HTMLElement {
     };
     this._refs.pageInput.addEventListener('change', this._boundHandlers.pageChange);
     this._refs.pageInput.addEventListener('keydown', this._boundHandlers.pageKey);
+    this._boundHandlers.textKey = (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this._addressText();
+      }
+    };
+    this._refs.textInput.addEventListener('keydown', this._boundHandlers.textKey);
   }
 
   _attach() {
@@ -269,6 +282,7 @@ export class BabylonianLibraryElement extends HTMLElement {
     this._refs.aboutTexts.textContent = totalTextsFormula();
     this._refs.aboutMagnitude.textContent = totalTextsPower();
     this._refs.aboutSeed.textContent = this._library.rawSeed;
+    this._refs.aboutVersion.textContent = VERSION;
     this._refs.aboutRoomPages.title = `${summary.booksPerRoom} books, ${summary.pagesPerBook} pages each`;
   }
 
@@ -406,6 +420,54 @@ export class BabylonianLibraryElement extends HTMLElement {
       setWallVisibility(this._refs.room, this._facing, this._facing);
       this._busy = false;
     });
+  }
+
+  _whenIdle(callback, attempt = 0) {
+    if (!this._busy) {
+      callback();
+      return;
+    }
+    if (attempt > 12) return;
+    this._after(140, () => this._whenIdle(callback, attempt + 1));
+  }
+
+  _walkWall(wall) {
+    if (this._book) return;
+    const target = normalizeWall(wall);
+    if (this._busy) {
+      this._whenIdle(() => this._walkWall(target));
+      return;
+    }
+    if (!isDoor(this._location.z, target)) {
+      this._toast('That wall holds books.');
+      return;
+    }
+    if (this._facing !== target) {
+      this._facing = target;
+      this._applyYaw();
+      setWallVisibility(this._refs.room, this._facing, this._facing);
+    }
+    this._walk(1);
+  }
+
+  _openNearestBook(shelfNode, clientX) {
+    const books = Array.from(shelfNode.querySelectorAll('.book'));
+    if (!books.length) return;
+    let best = books[0];
+    let bestDistance = Infinity;
+    for (const book of books) {
+      const rect = book.getBoundingClientRect();
+      const distance = Math.abs(rect.left + rect.width / 2 - clientX);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = book;
+      }
+    }
+    this._openBook({
+      wall: Number(best.dataset.wall),
+      shelf: Number(best.dataset.shelf),
+      index: Number(best.dataset.index),
+    }, 1);
   }
 
   _walk(direction) {
@@ -597,7 +659,66 @@ export class BabylonianLibraryElement extends HTMLElement {
       this._emit('bbl:pageturn', { page, direction: mode });
     }
     this._refs.readerCard.setAttribute('aria-label', `Book page ${page} of ${total}`);
+    this._syncBookmarkButton();
     this._announce(`Page ${page} of ${total}.`);
+  }
+
+  _addressText() {
+    const result = textAddress(this._refs.textInput.value);
+    if (!result) {
+      this._textAddress = null;
+      this._refs.textResult.textContent = 'Type a phrase first.';
+      this._refs.openTextAddress.hidden = true;
+      return;
+    }
+    this._textAddress = result;
+    this._refs.textResult.textContent = `hex ${formatHex(result.room)} | ${formatFloor(result.room.z)} | ${bookLabel(result.address)} | page ${result.page}`;
+    this._refs.openTextAddress.hidden = false;
+    this._announce(`Phrase address ${formatHex(result.room)}, ${bookLabel(result.address)}, page ${result.page}.`);
+  }
+
+  _openTextAddress() {
+    if (!this._textAddress) return;
+    const target = this._textAddress;
+    this._closeModal();
+    this._whenIdle(() => {
+      this._pendingBook = { address: target.address, page: target.page };
+      if (!this._teleport(target.room, target.address.wall, true)) this._pendingBook = null;
+    });
+  }
+
+  _bookmarkEntry() {
+    if (!this._book) return null;
+    return {
+      q: this._location.q,
+      r: this._location.r,
+      z: this._location.z,
+      facing: this._facing,
+      wall: this._book.address.wall,
+      shelf: this._book.address.shelf,
+      index: this._book.address.index,
+      page: this._book.page,
+      label: bookLabel(this._book.address),
+      at: Date.now(),
+    };
+  }
+
+  _bookmarkKey(entry) {
+    return `${entry.q}.${entry.r}.${entry.z}.${entry.wall}.${entry.shelf}.${entry.index}.${entry.page}`;
+  }
+
+  _findBookmark() {
+    const entry = this._bookmarkEntry();
+    if (!entry) return -1;
+    const key = this._bookmarkKey(entry);
+    return this._bookmarks().findIndex((item) => this._bookmarkKey(item) === key);
+  }
+
+  _syncBookmarkButton() {
+    if (!this._book) return;
+    const active = this._findBookmark() >= 0;
+    this._refs.bookmarkButton.textContent = active ? 'Remove bookmark' : 'Bookmark';
+    this._refs.bookmarkButton.dataset.active = active ? 'true' : 'false';
   }
 
   _fitPage() {
@@ -679,15 +800,18 @@ export class BabylonianLibraryElement extends HTMLElement {
 
   _applyState(state, animate) {
     if (!state) return;
-    this._pendingBook = state.book;
     const facing = state.book ? state.book.address.wall : state.facing;
-    if (animate) {
-      if (!this._teleport(state.room, facing, true)) this._pendingBook = null;
-    } else {
+    if (!animate) {
+      this._pendingBook = state.book;
       this._location = state.room;
       this._facing = facing;
       this._render();
+      return;
     }
+    this._whenIdle(() => {
+      this._pendingBook = state.book;
+      if (!this._teleport(state.room, facing, true)) this._pendingBook = null;
+    });
   }
 
   _openModal(name) {
@@ -729,27 +853,35 @@ export class BabylonianLibraryElement extends HTMLElement {
     }
   }
 
-  _addBookmark() {
+  _toggleBookmark() {
     if (!this._book) return;
+    const entry = this._bookmarkEntry();
+    const key = this._bookmarkKey(entry);
     const list = this._bookmarks();
-    const entry = {
-      q: this._location.q,
-      r: this._location.r,
-      z: this._location.z,
-      facing: this._facing,
-      wall: this._book.address.wall,
-      shelf: this._book.address.shelf,
-      index: this._book.address.index,
-      page: this._book.page,
-      label: bookLabel(this._book.address),
-      at: Date.now(),
-    };
-    const key = `${entry.q}.${entry.r}.${entry.z}.${entry.wall}.${entry.shelf}.${entry.index}.${entry.page}`;
-    const filtered = list.filter((item) => `${item.q}.${item.r}.${item.z}.${item.wall}.${item.shelf}.${item.index}.${item.page}` !== key);
-    filtered.unshift(entry);
-    this._saveBookmarks(filtered);
+    const index = list.findIndex((item) => this._bookmarkKey(item) === key);
+    if (index >= 0) {
+      list.splice(index, 1);
+      this._saveBookmarks(list);
+      this._syncBookmarkButton();
+      this._toast('Bookmark removed.');
+      this._emit('bbl:bookmark', { removed: true, ...entry });
+      return;
+    }
+    list.unshift(entry);
+    this._saveBookmarks(list);
+    this._syncBookmarkButton();
     this._toast(`Bookmarked ${entry.label}, page ${entry.page}.`);
     this._emit('bbl:bookmark', entry);
+  }
+
+  _removeBookmark(index) {
+    const list = this._bookmarks();
+    if (!list[index]) return;
+    const [removed] = list.splice(index, 1);
+    this._saveBookmarks(list);
+    this._renderBookmarks();
+    this._syncBookmarkButton();
+    this._toast(`Bookmark removed: ${removed.label}.`);
   }
 
   _renderBookmarks() {
@@ -759,11 +891,18 @@ export class BabylonianLibraryElement extends HTMLElement {
     this._refs.bookmarksEmpty.style.display = list.length ? 'none' : '';
     list.forEach((entry, index) => {
       const item = document.createElement('li');
+      item.className = 'bookmark-row';
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.bookmark = String(index);
       button.textContent = `${entry.label} | hex ${entry.q}.${entry.r}.${entry.z} | ${formatFloor(entry.z)} | page ${entry.page}`;
-      item.appendChild(button);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'bookmark-remove';
+      remove.dataset.removeBookmark = String(index);
+      remove.textContent = 'x';
+      remove.setAttribute('aria-label', `Remove bookmark ${entry.label}, page ${entry.page}`);
+      item.append(button, remove);
       container.appendChild(item);
     });
   }
@@ -778,11 +917,13 @@ export class BabylonianLibraryElement extends HTMLElement {
     const entry = this._bookmarks()[index];
     if (!entry) return;
     this._closeModal();
-    this._pendingBook = {
-      address: { wall: entry.wall, shelf: entry.shelf, index: entry.index },
-      page: entry.page,
-    };
-    if (!this._teleport({ q: entry.q, r: entry.r, z: entry.z }, entry.facing, true)) this._pendingBook = null;
+    this._whenIdle(() => {
+      this._pendingBook = {
+        address: { wall: entry.wall, shelf: entry.shelf, index: entry.index },
+        page: entry.page,
+      };
+      if (!this._teleport({ q: entry.q, r: entry.r, z: entry.z }, entry.facing, true)) this._pendingBook = null;
+    });
   }
 
   _onClick(event) {
@@ -793,6 +934,11 @@ export class BabylonianLibraryElement extends HTMLElement {
     }
     if (event.target === this._refs.reader) {
       this._closeReader();
+      return;
+    }
+    const remove = event.target.closest('[data-remove-bookmark]');
+    if (remove) {
+      this._removeBookmark(Number(remove.dataset.removeBookmark));
       return;
     }
     const bookmark = event.target.closest('[data-bookmark]');
@@ -809,6 +955,11 @@ export class BabylonianLibraryElement extends HTMLElement {
       }, 1);
       return;
     }
+    const shelfNode = event.target.closest('.shelf');
+    if (shelfNode && this._refs.room.contains(shelfNode)) {
+      this._openNearestBook(shelfNode, event.clientX);
+      return;
+    }
     const actionNode = event.target.closest('[data-action]');
     if (!actionNode) {
       this.focus();
@@ -816,8 +967,17 @@ export class BabylonianLibraryElement extends HTMLElement {
     }
     const action = actionNode.dataset.action;
     switch (action) {
-      case 'walk':
-        this._walk(1);
+      case 'walk': {
+        const wallNode = actionNode.closest('.wall');
+        if (wallNode) this._walkWall(Number(wallNode.dataset.wall));
+        else this._walk(1);
+        break;
+      }
+      case 'turn-left':
+        this._turn(-1);
+        break;
+      case 'turn-right':
+        this._turn(1);
         break;
       case 'floor-up':
         this._changeFloor(1);
@@ -856,7 +1016,13 @@ export class BabylonianLibraryElement extends HTMLElement {
         this._turnPage(1);
         break;
       case 'bookmark':
-        this._addBookmark();
+        this._toggleBookmark();
+        break;
+      case 'address-text':
+        this._addressText();
+        break;
+      case 'open-text-address':
+        this._openTextAddress();
         break;
       case 'copy-link':
         this._copyLink();
@@ -1059,6 +1225,7 @@ export class BabylonianLibraryElement extends HTMLElement {
       this._refs.stage.removeEventListener('pointerup', this._boundHandlers.pointerUp);
       this._refs.pageInput.removeEventListener('change', this._boundHandlers.pageChange);
       this._refs.pageInput.removeEventListener('keydown', this._boundHandlers.pageKey);
+      this._refs.textInput.removeEventListener('keydown', this._boundHandlers.textKey);
       this._bound = false;
     }
   }

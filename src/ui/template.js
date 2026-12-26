@@ -31,6 +31,14 @@ export const TEMPLATE = `
     <div class="hints">
       <kbd>A</kbd> <kbd>D</kbd> turn | <kbd>W</kbd> <kbd>S</kbd> walk | <kbd>Q</kbd> <kbd>Z</kbd> level | <kbd>E</kbd> book | click a spine
     </div>
+    <div class="pad" role="group" aria-label="Movement controls">
+      <button class="pad-btn" type="button" data-action="turn-left" aria-label="Turn left" title="Turn left">&#8249;</button>
+      <button class="pad-btn" type="button" data-action="walk" aria-label="Walk forward" title="Walk forward">&#8593;</button>
+      <button class="pad-btn" type="button" data-action="turn-right" aria-label="Turn right" title="Turn right">&#8250;</button>
+      <button class="pad-btn" type="button" data-action="floor-up" aria-label="Climb one level" title="Climb one level">&#8679;</button>
+      <button class="pad-btn" type="button" data-action="book" aria-label="Pull a book" title="Pull a book">B</button>
+      <button class="pad-btn" type="button" data-action="floor-down" aria-label="Descend one level" title="Descend one level">&#8681;</button>
+    </div>
     <div class="minimap-wrap">
       <span class="minimap-label" data-field="level">Level 0</span>
       <canvas class="minimap" width="196" height="46"></canvas>
@@ -81,6 +89,7 @@ export const TEMPLATE = `
         <li><b>Q</b> / <b>PageUp</b>: climb one level. <b>Z</b> / <b>PageDown</b>: descend one level.</li>
         <li><b>E</b>: pull a random book from this room.</li>
         <li>Click any spine, or any doorway, with the pointer.</li>
+        <li>On touch screens, use the pad in the lower left: turn, walk, climb, descend, pull a book.</li>
         <li>In the reader: <b>Left</b> / <b>Right</b>, <b>PageUp</b> / <b>PageDown</b>, <b>Esc</b> to close.</li>
       </ul>
       <h3>The address</h3>
@@ -108,6 +117,20 @@ export const TEMPLATE = `
       <p>Nothing is stored and nothing is generated in advance. A 32-bit hash of the seed and the coordinates produces the room, its shelves, its books and every character of every page on demand. Any page is reachable in constant time, so page 397 costs exactly as much as page 1.</p>
       <p>This library is a separate copy with the seed <code data-field="about-seed">babylon</code>. Change the attribute to give your own site a library of its own.</p>
       <p class="bookmark-empty">Vanilla JavaScript, CSS and HTML. No build step, no dependencies, no network requests.</p>
+      <h3>Address a text</h3>
+      <p>Every phrase has a permanent address in this copy of the library. This is a deterministic mapping, not a search: the page at that address will hold other letters.</p>
+      <div class="address-form">
+        <input class="text-input" type="text" data-field="text-input" maxlength="240" placeholder="a phrase" aria-label="Phrase to address">
+        <button class="btn" type="button" data-action="address-text">Address</button>
+      </div>
+      <p class="address-result" data-field="text-result" role="status">Type a phrase to see its address.</p>
+      <button class="btn" type="button" data-action="open-text-address" hidden>Open that page</button>
+      <h3>Project</h3>
+      <p>
+        <a href="https://github.com/smartlegionlab/babylonian-library-js" target="_blank" rel="noopener">github.com/smartlegionlab/babylonian-library-js</a><br>
+        version <b data-field="about-version">1.0.0</b><br>
+        <a href="https://smartlegionlab.github.io" target="_blank" rel="noopener">smartlegionlab.github.io</a>
+      </p>
       <div class="modal-actions">
         <button class="btn" type="button" data-action="modal-close">Close</button>
       </div>
